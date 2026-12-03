@@ -224,7 +224,7 @@
               Comp. (Comportamiento): <strong>−5 y +5</strong>
             </span>
             <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-              Extra y Total Mes: <strong>−5 y +5</strong>
+              Extra / Racha: <strong>−5 y +5</strong> · Total Mes: <strong>fijo</strong>
             </span>
           </div>
           <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold">
@@ -251,8 +251,8 @@
                 <th rowspan="2" class="px-1.5 py-1 bg-amber-600 text-white min-w-[96px] border-r border-amber-500 text-[10px] leading-tight">
                   Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
                 </th>
-                <th rowspan="2" class="sticky right-0 z-20 px-1.5 py-1 bg-emerald-700 text-white min-w-[96px] sm:min-w-[116px] border-l border-emerald-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
-                  Total Mes<br><span class="text-[9px] font-sans font-normal text-emerald-100">(−5 / +5)</span>
+                <th rowspan="2" class="sticky right-0 z-20 px-1.5 py-1 bg-emerald-700 text-white min-w-[78px] sm:min-w-[92px] border-l border-emerald-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
+                  Total Mes<br><span class="text-[9px] font-sans font-normal text-emerald-100">(Fijo)</span>
                 </th>
                 <th rowspan="2" class="px-1.5 py-1 bg-slate-800 text-slate-300 w-12 text-[10px]">Edit</th>
               </tr>
@@ -1419,19 +1419,9 @@
             </div>
           </td>
           <td class="sticky right-0 z-10 py-1.5 px-1 text-center bg-emerald-50/95 border-l border-emerald-300 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)]">
-            <div class="inline-flex items-center justify-center gap-0.5">
-              <button onclick="changeManualAdjust('${student.id}', -5, this)" title="Restar 5 al Total Mes"
-                      class="habit-btn w-5 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
-                −5
-              </button>
-              <span class="min-w-[2.3rem] px-1 py-0.5 rounded-lg font-display font-extrabold text-[11px] border ${m.goalMet ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-emerald-950 border-emerald-300'}">
-                ${m.monthlyPoints}p
-              </span>
-              <button onclick="changeManualAdjust('${student.id}', 5, this)" title="Sumar 5 al Total Mes"
-                      class="habit-btn w-5 h-5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border border-emerald-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
-                +5
-              </button>
-            </div>
+            <span class="inline-block min-w-[2.6rem] px-1.5 py-0.5 rounded-lg font-display font-extrabold text-[11px] border ${m.goalMet ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-emerald-950 border-emerald-300'}">
+              ${m.monthlyPoints}p
+            </span>
           </td>
           <td class="py-1.5 px-1 text-center">
             <div class="inline-flex items-center gap-0.5">
