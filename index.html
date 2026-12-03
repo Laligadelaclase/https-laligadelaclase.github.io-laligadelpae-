@@ -560,14 +560,6 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
-      function renderSessionSubheaders() {
-        const subRow = document.getElementById('session-subheaders');
-        if (!subRow) return;
-        subRow.innerHTML = '';
-        SESSIONS.forEach((sess, idx) => {
-          const isWeekEnd = idx % 2 === 1;
-          const th = document.createElement('th');
-          th.setAttribute('data-week-col', String(sess.week));
         <button type="button" onclick="resetAppLogo()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
           Quitar foto
         </button>
@@ -1651,7 +1643,8 @@
         confirmCls: 'bg-rose-600 hover:bg-rose-700',
         onConfirm: () => {
           grp.students.forEach(s => {
-            s.pastGeneralPoints = 0;
+            const m = getStudentMetrics(s);
+            s.pastGeneralPoints = m.generalPoints;
             s.sessions = createEmptySessions();
             s.compAdjust = 0;
             s.extraAdjust = 0;
@@ -1659,7 +1652,7 @@
           });
           saveState();
           renderAll();
-          showToast('Marcadores reiniciados a 0', 'info');
+          showToast(`Nuevo mes iniciado en ${getGroupNameLabel()}`, 'positive');
         }
       });
     }
