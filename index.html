@@ -929,6 +929,163 @@
     }
 
     // =========================================================================
+    // LOGO PNG REAL (CABEÇAL I PANTALLA D'INICI DEL MÒBIL) + CANVI DE PESTANYA
+    // =========================================================================
+    function generateDefaultPaePngIcon() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 192;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+
+        const grad = ctx.createLinearGradient(0, 0, 192, 192);
+        grad.addColorStop(0, '#059669');
+        grad.addColorStop(1, '#0d9488');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 192, 192);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(96, 96, 78, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 54px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('PAE', 96, 86);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 20px "Inter", sans-serif';
+        ctx.fillText('5è · 6è', 96, 134);
+
+        return canvas.toDataURL('image/png');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function applyMobileIcons(srcUrl) {
+      const finalUrl = srcUrl || generateDefaultPaePngIcon();
+      if (!finalUrl) return;
+      const appleIcon = document.getElementById('mobile-apple-icon');
+      const favIcon = document.getElementById('mobile-favicon-icon');
+      if (appleIcon) appleIcon.href = finalUrl;
+      if (favIcon) favIcon.href = finalUrl;
+    }
+
+    function renderLogo() {
+      const container = document.getElementById('app-logo-container');
+      const img = document.getElementById('app-logo-img');
+      const icon = document.getElementById('app-logo-icon');
+      applyMobileIcons(appState.logoDataUrl || '');
+      if (!container || !img || !icon) return;
+
+      if (appState.logoDataUrl) {
+        img.src = appState.logoDataUrl;
+        img.classList.remove('hidden');
+        icon.classList.add('hidden');
+        container.classList.remove('bg-gradient-to-br', 'from-emerald-600', 'to-teal-600', 'text-white');
+        container.classList.add('bg-white');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        icon.classList.remove('hidden');
+        container.classList.remove('bg-white');
+        container.classList.add('bg-gradient-to-br', 'from-emerald-600', 'to-teal-600', 'text-white');
+      }
+    }
+
+    function openLogoModal() {
+      const urlInput = document.getElementById('logo-url-input');
+      if (urlInput) {
+        urlInput.value = (appState.logoDataUrl && appState.logoDataUrl.startsWith('http')) ? appState.logoDataUrl : '';
+      }
+      const modal = document.getElementById('logo-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLogoModal() {
+      const modal = document.getElementById('logo-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const tempImg = new Image();
+        tempImg.onload = function () {
+          const canvas = document.createElement('canvas');
+          const size = 192;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(tempImg.width, tempImg.height);
+          const sx = (tempImg.width - minSide) / 2;
+          const sy = (tempImg.height - minSide) / 2;
+          ctx.drawImage(tempImg, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          appState.logoDataUrl = canvas.toDataURL('image/png');
+          renderLogo();
+          saveState();
+          closeLogoModal();
+          showToast('Foto del logo actualizada', 'positive');
+        };
+        tempImg.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function saveLogoUrl() {
+      const url = document.getElementById('logo-url-input').value.trim();
+      if (!url) {
+        showToast('Pega un enlace válido o sube una foto', 'negative');
+        return;
+      }
+      appState.logoDataUrl = url;
+      renderLogo();
+      saveState();
+      closeLogoModal();
+      showToast('Logo actualizado con enlace', 'positive');
+    }
+
+    function resetAppLogo() {
+      appState.logoDataUrl = '';
+      renderLogo();
+      saveState();
+      closeLogoModal();
+      showToast('Logo restaurado', 'info');
+    }
+
+    function switchTab(tab) {
+      appState.currentTab = ['daily', 'monthly', 'general'].includes(tab) ? tab : 'daily';
+      ['daily', 'monthly', 'general'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const tabEl = document.getElementById(`tab-${t}`);
+        if (viewEl) {
+          if (t === appState.currentTab) viewEl.classList.remove('hidden');
+          else viewEl.classList.add('hidden');
+        }
+        if (tabEl) {
+          if (t === appState.currentTab) {
+            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-600 text-white shadow-2xs';
+          } else {
+            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80';
+          }
+        }
+      });
+      saveState();
+      renderAll();
+    }
+
+    // =========================================================================
     // RENDERIZADO COMPACTO DE TABLAS Y PODIOS
     // =========================================================================
     function escapeHtml(str) {
