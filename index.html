@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PAE 5è i 6è</title>
-  <meta property="og:title" content="PAE 5è i 6è" />
-  <meta name="twitter:title" content="PAE 5è i 6è" />
+  <title>PAE</title>
+  <meta property="og:title" content="PAE" />
+  <meta name="twitter:title" content="PAE" />
   <meta property="og:description" content="Seguiment mensual i classificació PAE 5è i 6è" />
+  <!-- Icono propio en la pantalla de inicio del móvil y cabecera (sin marca registrada) -->
+  <link id="mobile-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23059669'/%3E%3Ccircle cx='90' cy='86' r='44' fill='%23ffffff'/%3E%3Cpolygon points='90,54 106,66 100,85 80,85 74,66' fill='%23064e3b'/%3E%3Cpolygon points='54,78 72,84 68,104 50,100' fill='%23064e3b'/%3E%3Cpolygon points='126,78 130,100 112,104 108,84' fill='%23064e3b'/%3E%3Cpolygon points='67,114 83,102 97,102 113,114 98,128 82,128' fill='%23064e3b'/%3E%3Ctext x='90' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='bold' fill='%23fde68a'%3EPAE%3C/text%3E%3C/svg%3E" />
+  <link id="mobile-favicon-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23059669'/%3E%3Ccircle cx='90' cy='86' r='44' fill='%23ffffff'/%3E%3Cpolygon points='90,54 106,66 100,85 80,85 74,66' fill='%23064e3b'/%3E%3Cpolygon points='54,78 72,84 68,104 50,100' fill='%23064e3b'/%3E%3Cpolygon points='126,78 130,100 112,104 108,84' fill='%23064e3b'/%3E%3Cpolygon points='67,114 83,102 97,102 113,114 98,128 82,128' fill='%23064e3b'/%3E%3Ctext x='90' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='bold' fill='%23fde68a'%3EPAE%3C/text%3E%3C/svg%3E" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fuentes de Google: Inter y Fredoka -->
@@ -15,8 +18,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Iconos FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- Tone.js para efectos de sonido suaves -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <!-- Canvas Confetti para celebrar logros -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
@@ -90,7 +91,7 @@
                     title="Haz clic para poner o cambiar la foto del logo"
                     class="group relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center text-base sm:text-lg shadow-xs shrink-0 overflow-hidden border border-slate-200/80 hover:ring-2 hover:ring-emerald-400 transition cursor-pointer">
               <img id="app-logo-img" src="" alt="Logo Liga PAE" class="hidden w-full h-full object-cover" />
-              <i id="app-logo-icon" class="fa-solid fa-graduation-cap"></i>
+              <i id="app-logo-icon" class="fa-solid fa-futbol"></i>
               <span class="absolute inset-0 bg-slate-900/45 text-white text-[9px] font-bold opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                 <i class="fa-solid fa-camera"></i>
               </span>
@@ -292,7 +293,7 @@
           <span class="font-display font-bold text-slate-800">
             <i class="fa-solid fa-bullseye text-emerald-600 mr-1"></i> Niveles Mensuales PAE (Objetivo: 130 p · Máx: 150 p)
           </span>
-          <span class="text-[11px] text-slate-500">Trab. (Trabajar): +10 / −10 · Comp. (Comportamiento), Extra y Total: −5 / +5</span>
+          <span class="text-[11px] text-slate-500">Trab. (Trabajar): +10 / −10 · Comp. (Comportamiento) y Extra: −5 / +5 · Total Mes: fijo</span>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
           <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
@@ -374,7 +375,7 @@
               <tr class="bg-slate-100/70 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
                 <th class="py-2.5 px-3 font-bold w-16 text-center">Puesto</th>
                 <th class="py-2.5 px-3 font-bold">Alumno / a</th>
-                <th class="py-2.5 px-3 font-bold text-center">Sesiones (trab / portarse)</th>
+                <th class="py-2.5 px-3 font-bold text-center">Sesiones (trab / comp)</th>
                 <th class="py-2.5 px-3 font-bold">Nivel Mes</th>
                 <th class="py-2.5 px-3 font-bold min-w-[170px]">Progreso (130 p)</th>
                 <th class="py-2.5 px-4 font-bold text-right">Total Mes</th>
@@ -643,7 +644,7 @@
       if (!fbUser) return;
       clearTimeout(fbWriteTimer);
       fbWriteTimer = setTimeout(() => {
-        window.pushStateToFirebase(false);
+        window.pushStateToFirebase();
       }, 450);
     };
 
@@ -656,7 +657,7 @@
         (snap) => {
           updateFirebaseBadge("Firebase Activo (5è y 6è)", true);
           if (!snap.exists()) {
-            window.pushStateToFirebase(false);
+            window.pushStateToFirebase();
             return;
           }
           const data = snap.data();
@@ -667,7 +668,7 @@
           const incomingHash = JSON.stringify(data.groups) + "|" + (data.logoDataUrl || "");
           if (incomingHash !== lastRemoteHash) {
             lastRemoteHash = incomingHash;
-            // Conservamos activeGroup y currentTab de cada dispositivo para que no salte la pantalla del otro
+            // Cada dispositivo mantiene su propio activeGroup y currentTab para no cambiar la pantalla del otro
             appState = {
               currentTab: appState.currentTab || "daily",
               activeGroup: appState.activeGroup || "6e",
@@ -730,13 +731,6 @@
     const DEFAULT_5E_NAMES = [
       'Alumno/a 1', 'Alumno/a 2', 'Alumno/a 3', 'Alumno/a 4',
       'Alumno/a 5', 'Alumno/a 6', 'Alumno/a 7', 'Alumno/a 8'
-    ];
-
-    // Trabajar: 1 toque = +10, 2 toques = -10, 3 toques = 0
-    // Comportamiento: botones -5 y +5 por sesión
-    const CRITERIA = [
-      { key: 'trab', shortName: 'Trab.', fullLabel: 'Trabajar', posPoints: 10, negPoints: -10 },
-      { key: 'comp', shortName: 'Comp.', fullLabel: 'Comportamiento', step: 5 }
     ];
 
     const MONTHLY_GOAL = 130;
@@ -875,7 +869,7 @@
     }
 
     // =========================================================================
-    // CÁLCULOS DE PUNTOS (TRABAJAR +10 / -5 / 0 · PORTARSE BIEN ±5 · EXTRA ±5)
+    // CÁLCULOS DE PUNTOS (TRABAJAR +10 / -10 / 0 · COMP ±5 · EXTRA ±5 · TOTAL FIJO)
     // =========================================================================
     function getStudentMetrics(student) {
       let posTrab = 0;
@@ -940,7 +934,7 @@
     }
 
     // =========================================================================
-    // INTERACCIONES: TRABAJAR (+10 / -5 / 0) Y BOTONES ±5 + ANIMACIÓN FLOTANTE
+    // INTERACCIONES Y SONIDO SÍNCRONO PARA MÓVIL
     // =========================================================================
     function spawnFloatingScore(targetEl, deltaText, isPositive) {
       if (!deltaText) return;
@@ -971,7 +965,6 @@
       const before = getStudentMetrics(student);
       if (!student.sessions[sessionKey]) student.sessions[sessionKey] = { trab: 0, compPts: 0 };
       const cur = student.sessions[sessionKey].trab || 0;
-      // 1 toque = +10 (estado 1), 2 toques = -10 (estado -1), 3 toques = 0 (estado 0)
       const next = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
       student.sessions[sessionKey].trab = next;
 
@@ -1022,17 +1015,6 @@
       renderAll();
     }
 
-    function changeManualAdjust(studentId, delta, el) {
-      const grp = getCurrentGroup();
-      const student = grp.students.find(s => s.id === studentId);
-      if (!student) return;
-      student.manualAdjust = (Number(student.manualAdjust) || 0) + Number(delta);
-      spawnFloatingScore(el, delta > 0 ? `+${delta}` : `${delta}`, delta > 0);
-      playClickSound(delta > 0 ? 1 : -1, false);
-      saveState();
-      renderAll();
-    }
-
     let mobileAudioCtx = null;
 
     function getMobileAudioContext() {
@@ -1047,7 +1029,7 @@
       return mobileAudioCtx;
     }
 
-    function playToneFreq(ctx, freq, startOffsetSec = 0, durationSec = 0.12, volume = 0.22) {
+    function playToneFreq(ctx, freq, startOffsetSec = 0, durationSec = 0.12, volume = 0.24) {
       try {
         if (!ctx) return;
         const osc = ctx.createOscillator();
@@ -1069,7 +1051,6 @@
       const ctx = getMobileAudioContext();
       if (!ctx) return;
       try {
-        // Pequeño pulso silencioso para desbloquear el canal multimedia en iOS/Android
         const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
         const src = ctx.createBufferSource();
         src.buffer = buffer;
@@ -1084,15 +1065,15 @@
       if (!ctx) return;
 
       if (isGoal) {
-        playToneFreq(ctx, 523.25, 0, 0.11, 0.24);
-        playToneFreq(ctx, 659.25, 0.09, 0.11, 0.24);
-        playToneFreq(ctx, 783.99, 0.18, 0.18, 0.26);
+        playToneFreq(ctx, 523.25, 0, 0.11, 0.26);
+        playToneFreq(ctx, 659.25, 0.09, 0.11, 0.26);
+        playToneFreq(ctx, 783.99, 0.18, 0.18, 0.28);
       } else if (stateVal === 1) {
-        playToneFreq(ctx, 783.99, 0, 0.11, 0.22);
+        playToneFreq(ctx, 783.99, 0, 0.11, 0.24);
       } else if (stateVal === -1) {
-        playToneFreq(ctx, 293.66, 0, 0.13, 0.22);
+        playToneFreq(ctx, 293.66, 0, 0.13, 0.24);
       } else {
-        playToneFreq(ctx, 440, 0, 0.09, 0.18);
+        playToneFreq(ctx, 440, 0, 0.09, 0.2);
       }
     }
 
@@ -1167,8 +1148,17 @@
     }
 
     // =========================================================================
-    // LOGO PERSONALIZABLE
+    // LOGO PERSONALIZABLE E ICONO DE PANTALLA DE INICIO
     // =========================================================================
+    function syncDeviceHomeIcon(hrefValue) {
+      const defaultSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23059669'/%3E%3Ccircle cx='90' cy='86' r='44' fill='%23ffffff'/%3E%3Cpolygon points='90,54 106,66 100,85 80,85 74,66' fill='%23064e3b'/%3E%3Cpolygon points='54,78 72,84 68,104 50,100' fill='%23064e3b'/%3E%3Cpolygon points='126,78 130,100 112,104 108,84' fill='%23064e3b'/%3E%3Cpolygon points='67,114 83,102 97,102 113,114 98,128 82,128' fill='%23064e3b'/%3E%3Ctext x='90' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='bold' fill='%23fde68a'%3EPAE%3C/text%3E%3C/svg%3E";
+      const targetHref = hrefValue || defaultSvg;
+      const appleIcon = document.getElementById('mobile-apple-icon');
+      const favIcon = document.getElementById('mobile-favicon-icon');
+      if (appleIcon) appleIcon.setAttribute('href', targetHref);
+      if (favIcon) favIcon.setAttribute('href', targetHref);
+    }
+
     function renderLogo() {
       const container = document.getElementById('app-logo-container');
       const img = document.getElementById('app-logo-img');
@@ -1188,6 +1178,7 @@
         container.classList.remove('bg-white');
         container.classList.add('bg-gradient-to-br', 'from-emerald-600', 'to-teal-600', 'text-white');
       }
+      syncDeviceHomeIcon(appState.logoDataUrl);
     }
 
     function openLogoModal() {
@@ -1651,8 +1642,7 @@
         confirmText: 'Sí, nuevo mes',
         confirmCls: 'bg-amber-500 hover:bg-amber-600',
         onConfirm: () => {
-        csv += 'Grupo;Bloque;Alumno/a;Trabajar (Trab.);Comportamiento (Comp.);Extra / Racha;Total Mes;Total General\n';
-        grp.students.forEach(s => {
+          grp.students.forEach(s => {
             const m = getStudentMetrics(s);
             s.pastGeneralPoints = m.generalPoints;
             s.sessions = createEmptySessions();
@@ -1676,8 +1666,7 @@
         confirmCls: 'bg-rose-600 hover:bg-rose-700',
         onConfirm: () => {
           grp.students.forEach(s => {
-            const m = getStudentMetrics(s);
-            s.pastGeneralPoints = m.generalPoints;
+            s.pastGeneralPoints = 0;
             s.sessions = createEmptySessions();
             s.compAdjust = 0;
             s.extraAdjust = 0;
@@ -1685,7 +1674,7 @@
           });
           saveState();
           renderAll();
-          showToast(`Nuevo mes iniciado en ${getGroupNameLabel()}`, 'positive');
+          showToast(`Marcadores reiniciados a 0 en ${getGroupNameLabel()}`, 'info');
         }
       });
     }
@@ -1789,7 +1778,7 @@
     function exportCSV() {
       const grp = getCurrentGroup();
       let csv = '\uFEFF';
-      csv += 'Grupo;Bloque;Alumno/a;Trabajar;Portarse bien;Extra / Racha;Total Mes;Total General\n';
+      csv += 'Grupo;Bloque;Alumno/a;Trabajar;Comportamiento;Extra / Racha;Total Mes;Total General\n';
       grp.students.forEach(s => {
         const m = getStudentMetrics(s);
         csv += [
