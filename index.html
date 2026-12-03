@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Liga del Estudio - PAE 5è y 6è</title>
+  <title>PAE 5è i 6è</title>
+  <meta property="og:title" content="PAE 5è i 6è" />
+  <meta name="twitter:title" content="PAE 5è i 6è" />
+  <meta property="og:description" content="Seguiment mensual i classificació PAE 5è i 6è" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fuentes de Google: Inter y Fredoka -->
@@ -1090,49 +1093,6 @@
         playToneFreq(ctx, 293.66, 0, 0.13, 0.22);
       } else {
         playToneFreq(ctx, 440, 0, 0.09, 0.18);
-      }
-    }
-
-    async function playClickSound(stateVal, isGoal) {
-      if (!appState.soundEnabled) return;
-      try {
-        getMobileAudioContext();
-        if (typeof Tone !== 'undefined') {
-          if (Tone.context.state !== 'running') {
-            await Tone.start();
-          }
-          if (!mobileToneSynth) {
-            mobileToneSynth = new Tone.Synth({
-              oscillator: { type: 'triangle' },
-              envelope: { attack: 0.008, decay: 0.07, sustain: 0.02, release: 0.12 }
-            }).toDestination();
-            mobileToneSynth.volume.value = -11;
-          }
-          if (isGoal) {
-            mobileToneSynth.triggerAttackRelease('C5', '16n');
-            setTimeout(() => mobileToneSynth.triggerAttackRelease('E5', '16n'), 70);
-            setTimeout(() => mobileToneSynth.triggerAttackRelease('G5', '8n'), 140);
-          } else if (stateVal === 1) {
-            mobileToneSynth.triggerAttackRelease('G5', '32n');
-          } else if (stateVal === -1) {
-            mobileToneSynth.triggerAttackRelease('D4', '24n');
-          } else {
-            mobileToneSynth.triggerAttackRelease('A4', '32n');
-          }
-          return;
-        }
-      } catch (e) {}
-
-      if (isGoal) {
-        playWebAudioFallback(523.25, 0.09);
-        setTimeout(() => playWebAudioFallback(659.25, 0.09), 70);
-        setTimeout(() => playWebAudioFallback(783.99, 0.14), 140);
-      } else if (stateVal === 1) {
-        playWebAudioFallback(783.99, 0.08);
-      } else if (stateVal === -1) {
-        playWebAudioFallback(293.66, 0.09);
-      } else {
-        playWebAudioFallback(440, 0.07);
       }
     }
 
