@@ -1030,27 +1030,87 @@
       renderAll();
     }
 
-    function playClickSound(stateVal, isGoal) {
-      if (!appState.soundEnabled || typeof Tone === 'undefined') return;
+    let mobileAudioCtx = null;
+    let mobileToneSynth = null;
+
+    function getMobileAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!mobileAudioCtx) {
+        mobileAudioCtx = new AudioCtx();
+      }
+      if (mobileAudioCtx.state === 'suspended') {
+        mobileAudioCtx.resume().catch(() => {});
+      }
+      return mobileAudioCtx;
+    }
+
+    function playWebAudioFallback(freq, durationSec = 0.09) {
       try {
-        if (Tone.context.state !== 'running') Tone.start();
-        const synth = new Tone.Synth({
-          oscillator: { type: 'triangle' },
-          envelope: { attack: 0.01, decay: 0.07, sustain: 0.02, release: 0.12 }
-        }).toDestination();
-        synth.volume.value = -13;
-        if (isGoal) {
-          synth.triggerAttackRelease('C5', '16n');
-          setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 70);
-          setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 140);
-        } else if (stateVal === 1) {
-          synth.triggerAttackRelease('G5', '32n');
-        } else if (stateVal === -1) {
-          synth.triggerAttackRelease('D4', '24n');
-        } else {
-          synth.triggerAttackRelease('A4', '32n');
+        const ctx = getMobileAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationSec);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + durationSec);
+      } catch (e) {}
+    }
+
+    function unlockMobileAudioOnGesture() {
+      if (!appState.soundEnabled) return;
+      getMobileAudioContext();
+      if (typeof Tone !== 'undefined' && Tone.context && Tone.context.state !== 'running') {
+        Tone.start().catch(() => {});
+      }
+    }
+
+    async function playClickSound(stateVal, isGoal) {
+      if (!appState.soundEnabled) return;
+      try {
+        getMobileAudioContext();
+        if (typeof Tone !== 'undefined') {
+          if (Tone.context.state !== 'running') {
+            await Tone.start();
+          }
+          if (!mobileToneSynth) {
+            mobileToneSynth = new Tone.Synth({
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.008, decay: 0.07, sustain: 0.02, release: 0.12 }
+            }).toDestination();
+            mobileToneSynth.volume.value = -11;
+          }
+          if (isGoal) {
+            mobileToneSynth.triggerAttackRelease('C5', '16n');
+            setTimeout(() => mobileToneSynth.triggerAttackRelease('E5', '16n'), 70);
+            setTimeout(() => mobileToneSynth.triggerAttackRelease('G5', '8n'), 140);
+          } else if (stateVal === 1) {
+            mobileToneSynth.triggerAttackRelease('G5', '32n');
+          } else if (stateVal === -1) {
+            mobileToneSynth.triggerAttackRelease('D4', '24n');
+          } else {
+            mobileToneSynth.triggerAttackRelease('A4', '32n');
+          }
+          return;
         }
       } catch (e) {}
+
+      if (isGoal) {
+        playWebAudioFallback(523.25, 0.09);
+        setTimeout(() => playWebAudioFallback(659.25, 0.09), 70);
+        setTimeout(() => playWebAudioFallback(783.99, 0.14), 140);
+      } else if (stateVal === 1) {
+        playWebAudioFallback(783.99, 0.08);
+      } else if (stateVal === -1) {
+        playWebAudioFallback(293.66, 0.09);
+      } else {
+        playWebAudioFallback(440, 0.07);
+      }
     }
 
     function toggleSound() {
@@ -1803,6 +1863,7 @@
     // INICIALIZACIÓN
     // =========================================================================
     window.onload = function () {
+      document.addEventListener('pointerdown', unlockMobileAudioOnGesture, { passive: true });
       loadState();
       const blockInput = document.getElementById('block-label-input');
       if (blockInput) {
