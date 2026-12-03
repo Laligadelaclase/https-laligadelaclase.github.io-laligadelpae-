@@ -7,9 +7,9 @@
   <meta property="og:title" content="PAE" />
   <meta name="twitter:title" content="PAE" />
   <meta property="og:description" content="Seguiment mensual i classificació PAE 5è i 6è" />
-  <!-- Icono propio en la pantalla de inicio del móvil y cabecera (sin marca registrada) -->
-  <link id="mobile-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23059669'/%3E%3Ccircle cx='90' cy='86' r='44' fill='%23ffffff'/%3E%3Cpolygon points='90,54 106,66 100,85 80,85 74,66' fill='%23064e3b'/%3E%3Cpolygon points='54,78 72,84 68,104 50,100' fill='%23064e3b'/%3E%3Cpolygon points='126,78 130,100 112,104 108,84' fill='%23064e3b'/%3E%3Cpolygon points='67,114 83,102 97,102 113,114 98,128 82,128' fill='%23064e3b'/%3E%3Ctext x='90' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='bold' fill='%23fde68a'%3EPAE%3C/text%3E%3C/svg%3E" />
-  <link id="mobile-favicon-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23059669'/%3E%3Ccircle cx='90' cy='86' r='44' fill='%23ffffff'/%3E%3Cpolygon points='90,54 106,66 100,85 80,85 74,66' fill='%23064e3b'/%3E%3Cpolygon points='54,78 72,84 68,104 50,100' fill='%23064e3b'/%3E%3Cpolygon points='126,78 130,100 112,104 108,84' fill='%23064e3b'/%3E%3Cpolygon points='67,114 83,102 97,102 113,114 98,128 82,128' fill='%23064e3b'/%3E%3Ctext x='90' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='bold' fill='%23fde68a'%3EPAE%3C/text%3E%3C/svg%3E" />
+  <!-- Icono PNG real en la pantalla de inicio del móvil y cabecera (generado por canvas) -->
+  <link id="mobile-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="mobile-favicon-icon" rel="icon" type="image/png" sizes="192x192" href="" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fuentes de Google: Inter y Fredoka -->
@@ -596,6 +596,7 @@
     };
 
     const DOC_ID = "aula_MariAyKankeL10_pae_5e_6e";
+    const FALLBACK_STORAGE_KEY = "liga_pae_5e_6e_v1";
     const fbApp = initializeApp(firebaseConfig);
     const fbAuth = getAuth(fbApp);
     const fbDb = getFirestore(fbApp);
@@ -609,6 +610,39 @@
       return doc(fbDb, "artifacts", "la-liga-del-estudio", "public", "data", "clases", DOC_ID);
     }
 
+    function getActiveStorageKey() {
+      return typeof STORAGE_KEY === "string" ? STORAGE_KEY : FALLBACK_STORAGE_KEY;
+    }
+
+    function getCurrentAppState() {
+      if (typeof appState !== "undefined" && appState) {
+        return appState;
+      }
+      if (window.__paeAppState) {
+        return window.__paeAppState;
+      }
+      try {
+        const raw = localStorage.getItem(getActiveStorageKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.groups) {
+            window.__paeAppState = parsed;
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("No se pudo leer appState desde localStorage:", e);
+      }
+      return null;
+    }
+
+    function setCurrentAppState(nextState) {
+      window.__paeAppState = nextState;
+      if (typeof appState !== "undefined") {
+        appState = nextState;
+      }
+    }
+
     function updateFirebaseBadge(text, ok) {
       const badge = document.getElementById("firebase-status-badge");
       const label = document.getElementById("firebase-status-label");
@@ -620,14 +654,15 @@
     }
 
     window.pushStateToFirebase = async function () {
-      if (!fbUser || typeof appState === "undefined") return false;
+      const stateRef = getCurrentAppState();
+      if (!fbUser || !stateRef) return false;
       try {
         const payload = {
           updatedAt: Date.now(),
-          logoDataUrl: appState.logoDataUrl || "",
-          privacyMode: !!appState.privacyMode,
-          soundEnabled: appState.soundEnabled !== undefined ? appState.soundEnabled : true,
-          groups: appState.groups
+          logoDataUrl: stateRef.logoDataUrl || "",
+          privacyMode: !!stateRef.privacyMode,
+          soundEnabled: stateRef.soundEnabled !== undefined ? stateRef.soundEnabled : true,
+          groups: stateRef.groups
         };
         lastRemoteHash = JSON.stringify(payload.groups) + "|" + (payload.logoDataUrl || "");
         await setDoc(getDocRef(), payload);
@@ -668,16 +703,21 @@
           const incomingHash = JSON.stringify(data.groups) + "|" + (data.logoDataUrl || "");
           if (incomingHash !== lastRemoteHash) {
             lastRemoteHash = incomingHash;
-            // Cada dispositivo mantiene su propio activeGroup y currentTab para no cambiar la pantalla del otro
-            appState = {
-              currentTab: appState.currentTab || "daily",
-              activeGroup: appState.activeGroup || "6e",
-              logoDataUrl: data.logoDataUrl !== undefined ? data.logoDataUrl : (appState.logoDataUrl || ""),
+            const currentState = getCurrentAppState() || {};
+            const mergedState = {
+              currentTab: currentState.currentTab || "daily",
+              activeGroup: currentState.activeGroup || "6e",
+              logoDataUrl: data.logoDataUrl !== undefined ? data.logoDataUrl : (currentState.logoDataUrl || ""),
               privacyMode: !!data.privacyMode,
               soundEnabled: data.soundEnabled !== undefined ? data.soundEnabled : true,
               groups: data.groups
             };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            setCurrentAppState(mergedState);
+            try {
+              localStorage.setItem(getActiveStorageKey(), JSON.stringify(mergedState));
+            } catch (storageErr) {
+              console.warn("No se pudo guardar en localStorage:", storageErr);
+            }
             if (typeof syncGroupUI === "function") syncGroupUI();
             if (typeof renderLogo === "function") renderLogo();
             if (typeof updatePrivacyButton === "function") updatePrivacyButton();
@@ -706,457 +746,122 @@
 
   <script>
     // =========================================================================
-    // CONFIGURACIÓN Y ESTRUCTURA DE DATOS PAE (5è Y 6è · 5 SEMANAS · L Y X)
+    // ESTADO GLOBAL COMPARTIDO
     // =========================================================================
-    const STORAGE_KEY = 'liga_pae_5e_6e_compact_v1';
-
-    const PAE_SESSIONS = [
-      { key: 'S1_L', week: 1, day: 'L', shortHeader: 'S1 · L' },
-      { key: 'S1_X', week: 1, day: 'X', shortHeader: 'S1 · X' },
-      { key: 'S2_L', week: 2, day: 'L', shortHeader: 'S2 · L' },
-      { key: 'S2_X', week: 2, day: 'X', shortHeader: 'S2 · X' },
-      { key: 'S3_L', week: 3, day: 'L', shortHeader: 'S3 · L' },
-      { key: 'S3_X', week: 3, day: 'X', shortHeader: 'S3 · X' },
-      { key: 'S4_L', week: 4, day: 'L', shortHeader: 'S4 · L' },
-      { key: 'S4_X', week: 4, day: 'X', shortHeader: 'S4 · X' },
-      { key: 'S5_L', week: 5, day: 'L', shortHeader: 'S5 · L' },
-      { key: 'S5_X', week: 5, day: 'X', shortHeader: 'S5 · X' }
-    ];
-
-    const DEFAULT_6E_NAMES = [
-      'Alumno/a 1', 'Alumno/a 2', 'Alumno/a 3', 'Alumno/a 4',
-      'Alumno/a 5', 'Alumno/a 6', 'Alumno/a 7', 'Alumno/a 8'
-    ];
-
-    const DEFAULT_5E_NAMES = [
-      'Alumno/a 1', 'Alumno/a 2', 'Alumno/a 3', 'Alumno/a 4',
-      'Alumno/a 5', 'Alumno/a 6', 'Alumno/a 7', 'Alumno/a 8'
-    ];
-
-    const MONTHLY_GOAL = 130;
-    const MONTHLY_MAX = 150;
-    let lastLocalEditTime = 0;
-
-    function createEmptySessions() {
-      const sessions = {};
-      PAE_SESSIONS.forEach(s => {
-        sessions[s.key] = { trab: 0, compPts: 0 };
-      });
-      return sessions;
-    }
-
-    function createStudent(name, idx = 0) {
-      return {
-        id: `pae_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-        name: name.trim(),
-        sessions: createEmptySessions(),
-        compAdjust: 0,
-        extraAdjust: 0,
-        manualAdjust: 0,
-        pastGeneralPoints: 0
-      };
-    }
-
-    function createDefaultState() {
-      return {
-        currentTab: 'daily',
-        activeGroup: '6e',
-        logoDataUrl: '',
-        privacyMode: false,
-        soundEnabled: true,
-        groups: {
-          '6e': {
-            blockLabel: 'Diciembre · PAE 6è (L y X)',
-            students: DEFAULT_6E_NAMES.map((n, i) => createStudent(n, i))
-          },
-          '5e': {
-            blockLabel: 'Diciembre · PAE 5è (L y X)',
-            students: DEFAULT_5E_NAMES.map((n, i) => createStudent(n, i))
-          }
-        }
-      };
-    }
-
-    let appState = createDefaultState();
-
-    function getCurrentGroup() {
-      if (!appState.groups[appState.activeGroup]) {
-        appState.activeGroup = '6e';
+    const STORAGE_KEY = 'liga_pae_5e_6e_v1';
+    let appState = window.__paeAppState || {
+      currentTab: 'daily',
+      activeGroup: '6e',
+      logoDataUrl: '',
+      privacyMode: false,
+      soundEnabled: true,
+      groups: {
+        '5e': { blockLabel: 'Diciembre · PAE 5è', students: [] },
+        '6e': { blockLabel: 'Diciembre · PAE 6è', students: [] }
       }
-      return appState.groups[appState.activeGroup];
-    }
+    };
+    window.__paeAppState = appState;
 
-    function getGroupNameLabel() {
-      return appState.activeGroup === '5e' ? 'PAE 5è' : 'PAE 6è';
-    }
-
-    function normalizeSessions(rawSessions) {
-      const clean = createEmptySessions();
-      if (!rawSessions || typeof rawSessions !== 'object') return clean;
-      PAE_SESSIONS.forEach(s => {
-        const src = rawSessions[s.key] || {};
-        const tVal = Number(src.trab);
-        let cPts = Number(src.compPts);
-        if (!Number.isFinite(cPts)) {
-          const legacyComp = Number(src.comp);
-          cPts = legacyComp === 1 ? 5 : (legacyComp === -1 ? -5 : 0);
-        }
-        clean[s.key] = {
-          trab: (tVal === 1 || tVal === -1) ? tVal : 0,
-          compPts: cPts
-        };
-      });
-      return clean;
-    }
-
-    function loadState() {
+    // =========================================================================
+    // LOGO PERSONALIZABLE E ICONO DE PANTALLA DE INICIO (PNG REAL)
+    // =========================================================================
+    function createDefaultPaePngIcon(size = 192) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          appState = createDefaultState();
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.groups) {
-          appState = createDefaultState();
-          return;
-        }
-        const buildGroup = (grp, fallbackLabel, fallbackNames) => {
-          const list = Array.isArray(grp && grp.students) && grp.students.length
-            ? grp.students
-            : fallbackNames.map((n, i) => createStudent(n, i));
-          return {
-            blockLabel: (grp && grp.blockLabel) || fallbackLabel,
-            students: list.map((s, idx) => ({
-              id: s.id || `pae_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-              name: (s.name || `Alumno/a ${idx + 1}`).trim(),
-              sessions: normalizeSessions(s.sessions),
-              compAdjust: typeof s.compAdjust === 'number' ? s.compAdjust : 0,
-              extraAdjust: typeof s.extraAdjust === 'number' ? s.extraAdjust : 0,
-              manualAdjust: typeof s.manualAdjust === 'number' ? s.manualAdjust : 0,
-              pastGeneralPoints: typeof s.pastGeneralPoints === 'number' ? s.pastGeneralPoints : 0
-            }))
-          };
-        };
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
 
-        appState = {
-          currentTab: parsed.currentTab || 'daily',
-          activeGroup: parsed.activeGroup === '5e' ? '5e' : '6e',
-          logoDataUrl: parsed.logoDataUrl || '',
-          privacyMode: !!parsed.privacyMode,
-          soundEnabled: parsed.soundEnabled !== undefined ? !!parsed.soundEnabled : true,
-          groups: {
-            '6e': buildGroup(parsed.groups['6e'], 'Diciembre · PAE 6è (L y X)', DEFAULT_6E_NAMES),
-            '5e': buildGroup(parsed.groups['5e'], 'Diciembre · PAE 5è (L y X)', DEFAULT_5E_NAMES)
-          }
-        };
+        // Fondo redondeado esmeralda/teal
+        const r = Math.round(size * 0.22);
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#059669');
+        grad.addColorStop(1, '#0d9488');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, size, size, r);
+        ctx.fill();
+
+        // Balón blanco central
+        const cx = size * 0.5;
+        const cy = size * 0.45;
+        const ballR = size * 0.24;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, ballR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pentágono central oscuro del balón
+        ctx.fillStyle = '#064e3b';
+        const polyR = ballR * 0.36;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const angle = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+          const px = cx + Math.cos(angle) * polyR;
+          const py = cy + Math.sin(angle) * polyR;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Líneas de costura del balón
+        ctx.strokeStyle = '#064e3b';
+        ctx.lineWidth = Math.max(2, size * 0.015);
+        for (let i = 0; i < 5; i++) {
+          const angle = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+          const px = cx + Math.cos(angle) * polyR;
+          const py = cy + Math.sin(angle) * polyR;
+          const ox = cx + Math.cos(angle) * ballR;
+          const oy = cy + Math.sin(angle) * ballR;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(ox, oy);
+          ctx.stroke();
+        }
+
+        // Texto PAE en la parte inferior
+        ctx.fillStyle = '#fde68a';
+        ctx.font = `bold ${Math.round(size * 0.15)}px Fredoka, Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('PAE', cx, size * 0.82);
+
+        return canvas.toDataURL('image/png');
       } catch (e) {
-        console.error('Error cargando estado:', e);
-        appState = createDefaultState();
+        return '';
       }
     }
 
-    function saveState() {
-      lastLocalEditTime = Date.now();
+    function imageToPngDataUrl(imgElement, size = 192) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (!imgElement || !imgElement.complete || !imgElement.naturalWidth) return '';
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+        const minSide = Math.min(imgElement.naturalWidth, imgElement.naturalHeight);
+        const sx = (imgElement.naturalWidth - minSide) / 2;
+        const sy = (imgElement.naturalHeight - minSide) / 2;
+        ctx.drawImage(imgElement, sx, sy, minSide, minSide, 0, 0, size, size);
+        return canvas.toDataURL('image/png');
       } catch (e) {
-        console.error('Error guardando localStorage:', e);
-      }
-      if (typeof window.scheduleFirebasePush === 'function') {
-        window.scheduleFirebasePush();
+        return '';
       }
     }
 
-    // =========================================================================
-    // CÁLCULOS DE PUNTOS (TRABAJAR +10 / -10 / 0 · COMP ±5 · EXTRA ±5 · TOTAL FIJO)
-    // =========================================================================
-    function getStudentMetrics(student) {
-      let posTrab = 0;
-      let posComp = 0;
-      let trabPoints = 0;
-      let sessionCompPoints = 0;
-
-      PAE_SESSIONS.forEach(s => {
-        const cell = (student.sessions && student.sessions[s.key]) || { trab: 0, compPts: 0 };
-        if (cell.trab === 1) { posTrab++; trabPoints += 10; }
-        else if (cell.trab === -1) { trabPoints -= 10; }
-
-        const cPts = Number(cell.compPts) || 0;
-        if (cPts > 0) posComp++;
-        sessionCompPoints += cPts;
-      });
-
-      const compAdjust = Number(student.compAdjust) || 0;
-      const extraAdjust = Number(student.extraAdjust) || 0;
-      const manualAdjust = Number(student.manualAdjust) || 0;
-      const pastPoints = Number(student.pastGeneralPoints) || 0;
-
-      const compTotal = sessionCompPoints + compAdjust;
-      const rawMonthly = trabPoints + compTotal + extraAdjust + manualAdjust;
-      const monthlyPoints = Math.max(0, Math.min(MONTHLY_MAX, rawMonthly));
-      const goalMet = monthlyPoints >= MONTHLY_GOAL;
-      const generalPoints = Math.max(0, pastPoints + monthlyPoints);
-
-      return {
-        posTrab,
-        posComp,
-        trabPoints,
-        sessionCompPoints,
-        compAdjust,
-        compTotal,
-        extraAdjust,
-        manualAdjust,
-        monthlyPoints,
-        goalMet,
-        generalPoints
-      };
-    }
-
-    function getMonthlyLevel(pts) {
-      if (pts >= 145) return { emoji: '⭐', label: 'Estrella PAE', badge: 'bg-amber-100 text-amber-800 border-amber-300', bar: 'bg-amber-500' };
-      if (pts >= MONTHLY_GOAL) return { emoji: '🎯', label: 'Meta 130p', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', bar: 'bg-emerald-500' };
-      if (pts >= 60) return { emoji: '🧭', label: 'En camino', badge: 'bg-sky-100 text-sky-800 border-sky-300', bar: 'bg-sky-500' };
-      return { emoji: '🌱', label: 'Inicial', badge: 'bg-slate-100 text-slate-700 border-slate-300', bar: 'bg-slate-400' };
-    }
-
-    function getGeneralLeague(pts) {
-      if (pts >= 600) return { emoji: '💎', label: 'Leyenda PAE', badge: 'bg-purple-100 text-purple-800 border-purple-300' };
-      if (pts >= 360) return { emoji: '🥇', label: 'Liga Oro', badge: 'bg-amber-100 text-amber-800 border-amber-300' };
-      if (pts >= 180) return { emoji: '🥈', label: 'Liga Plata', badge: 'bg-slate-200 text-slate-800 border-slate-300' };
-      return { emoji: '🥉', label: 'Liga Bronce', badge: 'bg-orange-100 text-orange-800 border-orange-300' };
-    }
-
-    function formatDisplayName(name) {
-      if (!appState.privacyMode) return name;
-      const clean = name.trim();
-      return clean.length <= 2 ? clean.toUpperCase() : clean.substring(0, 2).toUpperCase() + '.';
-    }
-
-    // =========================================================================
-    // INTERACCIONES Y SONIDO SÍNCRONO PARA MÓVIL
-    // =========================================================================
-    function spawnFloatingScore(targetEl, deltaText, isPositive) {
-      if (!deltaText) return;
-      const badge = document.createElement('div');
-      badge.className = `floating-score ${isPositive ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`;
-      badge.textContent = deltaText;
-
-      let x = window.innerWidth / 2;
-      let y = window.innerHeight / 2;
-      if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
-        const rect = targetEl.getBoundingClientRect();
-        x = rect.left + rect.width / 2;
-        y = rect.top;
-      }
-      badge.style.left = `${Math.max(24, Math.min(window.innerWidth - 24, x))}px`;
-      badge.style.top = `${Math.max(20, y)}px`;
-
-      document.body.appendChild(badge);
-      setTimeout(() => badge.remove(), 750);
-    }
-
-    function cycleSessionCriterion(studentId, sessionKey, critKey, el) {
-      if (critKey !== 'trab') return;
-      const grp = getCurrentGroup();
-      const student = grp.students.find(s => s.id === studentId);
-      if (!student) return;
-
-      const before = getStudentMetrics(student);
-      if (!student.sessions[sessionKey]) student.sessions[sessionKey] = { trab: 0, compPts: 0 };
-      const cur = student.sessions[sessionKey].trab || 0;
-      const next = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
-      student.sessions[sessionKey].trab = next;
-
-      const after = getStudentMetrics(student);
-      const ptsDelta = next === 1 ? 10 : (next === -1 ? -10 : 0);
-      if (ptsDelta !== 0) {
-        spawnFloatingScore(el, ptsDelta > 0 ? `+${ptsDelta}` : `${ptsDelta}`, ptsDelta > 0);
-      }
-
-      playClickSound(next, !before.goalMet && after.goalMet);
-      saveState();
-      renderAll();
-
-      if (!before.goalMet && after.goalMet) {
-        showToast(`🎯 ¡${formatDisplayName(student.name)} alcanzó el objetivo mensual de ${MONTHLY_GOAL} p!`, 'positive');
-      }
-    }
-
-    function changeSessionComp(studentId, sessionKey, delta, el) {
-      const grp = getCurrentGroup();
-      const student = grp.students.find(s => s.id === studentId);
-      if (!student) return;
-
-      const before = getStudentMetrics(student);
-      if (!student.sessions[sessionKey]) student.sessions[sessionKey] = { trab: 0, compPts: 0 };
-      const curComp = Number(student.sessions[sessionKey].compPts) || 0;
-      student.sessions[sessionKey].compPts = curComp + Number(delta);
-
-      const after = getStudentMetrics(student);
-      spawnFloatingScore(el, delta > 0 ? `+${delta}` : `${delta}`, delta > 0);
-      playClickSound(delta > 0 ? 1 : -1, !before.goalMet && after.goalMet);
-      saveState();
-      renderAll();
-
-      if (!before.goalMet && after.goalMet) {
-        showToast(`🎯 ¡${formatDisplayName(student.name)} alcanzó el objetivo mensual de ${MONTHLY_GOAL} p!`, 'positive');
-      }
-    }
-
-    function changeExtraAdjust(studentId, delta, el) {
-      const grp = getCurrentGroup();
-      const student = grp.students.find(s => s.id === studentId);
-      if (!student) return;
-      student.extraAdjust = (Number(student.extraAdjust) || 0) + Number(delta);
-      spawnFloatingScore(el, delta > 0 ? `+${delta}` : `${delta}`, delta > 0);
-      playClickSound(delta > 0 ? 1 : -1, false);
-      saveState();
-      renderAll();
-    }
-
-    let mobileAudioCtx = null;
-
-    function getMobileAudioContext() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!mobileAudioCtx) {
-        mobileAudioCtx = new AudioCtx();
-      }
-      if (mobileAudioCtx.state === 'suspended' || mobileAudioCtx.state === 'interrupted') {
-        mobileAudioCtx.resume().catch(() => {});
-      }
-      return mobileAudioCtx;
-    }
-
-    function playToneFreq(ctx, freq, startOffsetSec = 0, durationSec = 0.12, volume = 0.24) {
-      try {
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const t0 = ctx.currentTime + startOffsetSec;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(volume, t0 + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + durationSec + 0.02);
-      } catch (e) {}
-    }
-
-    function unlockMobileAudioOnGesture() {
-      const ctx = getMobileAudioContext();
-      if (!ctx) return;
-      try {
-        const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
-        src.connect(ctx.destination);
-        src.start(0);
-      } catch (e) {}
-    }
-
-    function playClickSound(stateVal, isGoal) {
-      if (!appState.soundEnabled) return;
-      const ctx = getMobileAudioContext();
-      if (!ctx) return;
-
-      if (isGoal) {
-        playToneFreq(ctx, 523.25, 0, 0.11, 0.26);
-        playToneFreq(ctx, 659.25, 0.09, 0.11, 0.26);
-        playToneFreq(ctx, 783.99, 0.18, 0.18, 0.28);
-      } else if (stateVal === 1) {
-        playToneFreq(ctx, 783.99, 0, 0.11, 0.24);
-      } else if (stateVal === -1) {
-        playToneFreq(ctx, 293.66, 0, 0.13, 0.24);
-      } else {
-        playToneFreq(ctx, 440, 0, 0.09, 0.2);
-      }
-    }
-
-    function toggleSound() {
-      appState.soundEnabled = !appState.soundEnabled;
-      updateSoundIcon();
-      saveState();
-      showToast(appState.soundEnabled ? 'Sonidos activados' : 'Sonidos silenciados', 'info');
-    }
-
-    function updateSoundIcon() {
-      const cls = appState.soundEnabled
-        ? 'fa-solid fa-volume-high text-emerald-600 text-xs'
-        : 'fa-solid fa-volume-xmark text-slate-400 text-xs';
-      const d = document.getElementById('sound-icon');
-      const m = document.getElementById('sound-icon-mobile');
-      if (d) d.className = cls;
-      if (m) m.className = cls;
-    }
-
-    function togglePrivacyMode() {
-      appState.privacyMode = !appState.privacyMode;
-      updatePrivacyButton();
-      saveState();
-      renderAll();
-      showToast(appState.privacyMode ? 'Modo Iniciales activo' : 'Nombres completos visibles', 'info');
-    }
-
-    function updatePrivacyButton() {
-      const btn = document.getElementById('btn-privacy');
-      const txt = document.getElementById('privacy-btn-text');
-      if (!btn || !txt) return;
-      if (appState.privacyMode) {
-        btn.className = 'px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer';
-        txt.textContent = 'Iniciales (AB.)';
-      } else {
-        btn.className = 'px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer';
-        txt.textContent = 'Nombres / Iniciales';
-      }
-    }
-
-    function switchGroup(groupKey) {
-      appState.activeGroup = groupKey === '5e' ? '5e' : '6e';
-      syncGroupUI();
-      saveState();
-      renderAll();
-      showToast(`Mostrando ${getGroupNameLabel()}`, 'info');
-    }
-
-    function syncGroupUI() {
-      const is5e = appState.activeGroup === '5e';
-      const b5 = document.getElementById('btn-group-5e');
-      const b6 = document.getElementById('btn-group-6e');
-      if (b5 && b6) {
-        b5.className = is5e
-          ? 'px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer bg-emerald-600 text-white shadow-2xs'
-          : 'px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
-        b6.className = !is5e
-          ? 'px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer bg-emerald-600 text-white shadow-2xs'
-          : 'px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
-      }
-
-      const grp = getCurrentGroup();
-      const blockInput = document.getElementById('block-label-input');
-      if (blockInput) blockInput.value = grp.blockLabel;
-
-      const labelText = getGroupNameLabel();
-      ['tableHeaderGroup', 'monthlyPodioGroup', 'generalPodioGroup', 'addModalGroupLabel'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = labelText;
-      });
-    }
-
-    // =========================================================================
-    // LOGO PERSONALIZABLE E ICONO DE PANTALLA DE INICIO
-    // =========================================================================
-    function syncDeviceHomeIcon(hrefValue) {
-      const defaultSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23059669'/%3E%3Ccircle cx='90' cy='86' r='44' fill='%23ffffff'/%3E%3Cpolygon points='90,54 106,66 100,85 80,85 74,66' fill='%23064e3b'/%3E%3Cpolygon points='54,78 72,84 68,104 50,100' fill='%23064e3b'/%3E%3Cpolygon points='126,78 130,100 112,104 108,84' fill='%23064e3b'/%3E%3Cpolygon points='67,114 83,102 97,102 113,114 98,128 82,128' fill='%23064e3b'/%3E%3Ctext x='90' y='158' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='bold' fill='%23fde68a'%3EPAE%3C/text%3E%3C/svg%3E";
-      const targetHref = hrefValue || defaultSvg;
+    function syncDeviceHomeIcon(pngHrefValue) {
+      const targetHref = pngHrefValue || createDefaultPaePngIcon(192);
+      if (!targetHref) return;
       const appleIcon = document.getElementById('mobile-apple-icon');
       const favIcon = document.getElementById('mobile-favicon-icon');
       if (appleIcon) appleIcon.setAttribute('href', targetHref);
-      if (favIcon) favIcon.setAttribute('href', targetHref);
+      if (favIcon) {
+        favIcon.setAttribute('type', 'image/png');
+        favIcon.setAttribute('href', targetHref);
+      }
     }
 
     function renderLogo() {
@@ -1166,19 +871,27 @@
       if (!container || !img || !icon) return;
 
       if (appState.logoDataUrl) {
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          const convertedPng = imageToPngDataUrl(img, 192);
+          if (convertedPng) syncDeviceHomeIcon(convertedPng);
+        };
         img.src = appState.logoDataUrl;
         img.classList.remove('hidden');
         icon.classList.add('hidden');
         container.classList.remove('bg-gradient-to-br', 'from-emerald-600', 'to-teal-600', 'text-white');
         container.classList.add('bg-white');
+        const immediatePng = imageToPngDataUrl(img, 192);
+        syncDeviceHomeIcon(immediatePng || (appState.logoDataUrl.startsWith('data:image/png') ? appState.logoDataUrl : ''));
       } else {
+        img.onload = null;
         img.src = '';
         img.classList.add('hidden');
         icon.classList.remove('hidden');
         container.classList.remove('bg-white');
         container.classList.add('bg-gradient-to-br', 'from-emerald-600', 'to-teal-600', 'text-white');
+        syncDeviceHomeIcon('');
       }
-      syncDeviceHomeIcon(appState.logoDataUrl);
     }
 
     function openLogoModal() {
@@ -1205,7 +918,7 @@
         const tempImg = new Image();
         tempImg.onload = function () {
           const canvas = document.createElement('canvas');
-          const size = 140;
+          const size = 192;
           canvas.width = size;
           canvas.height = size;
           const ctx = canvas.getContext('2d');
@@ -1213,11 +926,11 @@
           const sx = (tempImg.width - minSide) / 2;
           const sy = (tempImg.height - minSide) / 2;
           ctx.drawImage(tempImg, sx, sy, minSide, minSide, 0, 0, size, size);
-          appState.logoDataUrl = canvas.toDataURL('image/webp', 0.85);
+          appState.logoDataUrl = canvas.toDataURL('image/png');
           renderLogo();
           saveState();
           closeLogoModal();
-          showToast('🖼️ Logo actualizado', 'positive');
+          showToast('🖼️ Logo PNG actualizado', 'positive');
         };
         tempImg.src = e.target.result;
       };
