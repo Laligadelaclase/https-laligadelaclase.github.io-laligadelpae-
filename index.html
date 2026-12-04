@@ -183,54 +183,38 @@
     <section id="view-daily" class="space-y-3">
 
       <!-- Barra de Ayuda Táctil y Filtros Compactos -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-            <span class="text-slate-700 flex items-center gap-1 mr-0.5">
-              <i class="fa-solid fa-palette text-emerald-600"></i> Leyenda:
-            </span>
-            <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
-              <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Trab.</strong> Trabajar: +10 / −10 (1 toque = +10 · 2 toques = −10 · 3 = 0)
-            </span>
-            <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">
-              <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comp.</strong> Comportamiento: botones −5 y +5
-            </span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5">
-            <select id="week-filter" onchange="renderDailyTable()"
-                    class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
-              <option value="all">Todas las semanas (S1–S5)</option>
-              <option value="1">Semana 1</option>
-              <option value="2">Semana 2</option>
-              <option value="3">Semana 3</option>
-              <option value="4">Semana 4</option>
-              <option value="5">Semana 5</option>
-            </select>
-
-            <button onclick="confirmCloseMonth()"
-                    class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              <span>Nuevo mes / Cerrar mes</span>
-            </button>
-          </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+          <span class="text-slate-700 flex items-center gap-1 mr-0.5">
+            <i class="fa-solid fa-palette text-emerald-600"></i> Leyenda:
+          </span>
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
+            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Trab.</strong> Trabajar: +10 / −10 (1 toque = +10 · 2 toques = −10 · 3 = 0)
+          </span>
+          <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">
+            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comp.</strong> Comportamiento: botones −5 y +5
+          </span>
+          <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
+            <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra</strong> Extra / Racha: botones −5 y +5
+          </span>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Trab. (Trabajar): <strong>+10 / −10</strong>
-            </span>
-            <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200">
-              Comp. (Comportamiento): <strong>−5 y +5</strong>
-            </span>
-            <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-              Extra / Racha: <strong>−5 y +5</strong> · Total Mes: <strong>fijo</strong>
-            </span>
-          </div>
-          <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold">
-            🎯 Objetivo Mensual: 130 p (10 sesiones PAE: L y X · Máx. 150 p)
-          </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <select id="week-filter" onchange="renderDailyTable()"
+                  class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+            <option value="all">Todas las semanas (S1–S5)</option>
+            <option value="1">Semana 1</option>
+            <option value="2">Semana 2</option>
+            <option value="3">Semana 3</option>
+            <option value="4">Semana 4</option>
+            <option value="5">Semana 5</option>
+          </select>
+
+          <button onclick="confirmCloseMonth()"
+                  class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Nuevo mes / Cerrar mes</span>
+          </button>
         </div>
       </div>
 
@@ -293,7 +277,7 @@
           <span class="font-display font-bold text-slate-800">
             <i class="fa-solid fa-bullseye text-emerald-600 mr-1"></i> Niveles Mensuales PAE (Objetivo: 130 p · Máx: 150 p)
           </span>
-          <span class="text-[11px] text-slate-500">Trab. (Trabajar): +10 / −10 · Comp. (Comportamiento) y Extra: −5 / +5 · Total Mes: fijo</span>
+          <span class="text-[11px] text-slate-500">10 sesiones PAE: L y X · Total Mes: fijo</span>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
           <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
