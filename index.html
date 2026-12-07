@@ -3,23 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PAE</title>
-  <meta property="og:title" content="PAE" />
-  <meta name="twitter:title" content="PAE" />
-  <meta property="og:description" content="Seguiment mensual i classificació PAE 5è i 6è" />
-  <!-- Icono PNG real en la pantalla de inicio del móvil y cabecera (generado por canvas) -->
+  <title>Liga PAE</title>
+  <meta property="og:title" content="Liga PAE" />
+  <meta name="twitter:title" content="Liga PAE" />
+  <meta property="og:description" content="Seguimiento semanal por calendario (L–V) y clasificaciones PAE 5è y 6è" />
   <link id="mobile-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
   <link id="mobile-favicon-icon" rel="icon" type="image/png" sizes="192x192" href="" />
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fuentes de Google: Inter y Fredoka -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Iconos FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- Canvas Confetti para celebrar logros -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -57,33 +51,16 @@
     .animate-pop {
       animation: popScale 0.2s ease-out forwards;
     }
-    @keyframes floatScore {
-      0% { transform: translate(-50%, 0) scale(0.85); opacity: 0; }
-      18% { transform: translate(-50%, -8px) scale(1.08); opacity: 1; }
-      100% { transform: translate(-50%, -34px) scale(0.96); opacity: 0; }
-    }
-    .floating-score {
-      position: fixed;
-      z-index: 60;
-      pointer-events: none;
-      font-family: 'Fredoka', sans-serif;
-      font-weight: 700;
-      font-size: 0.85rem;
-      padding: 2px 8px;
-      border-radius: 9999px;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
-      animation: floatScore 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
   </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- Cabecera Principal Compacta -->
+  <!-- Cabecera Principal -->
   <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
     <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
 
-        <!-- Marca, Selector de Grupo (5è / 6è) y Mes Editable -->
+        <!-- Marca, Selector de Grupo (5è / 6è) y Semana Editable -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
             <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
@@ -102,7 +79,6 @@
                 <h1 class="font-display text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
                   Liga PAE
                 </h1>
-                <!-- Selector 5è / 6è -->
                 <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                   <button type="button" id="btn-group-5e" onclick="switchGroup('5e')"
                           class="px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
@@ -116,56 +92,62 @@
               </div>
               <div class="flex items-center gap-1 mt-1">
                 <i class="fa-regular fa-calendar text-slate-400 text-[11px]"></i>
-                <input type="text" id="block-label-input" value="Diciembre · 5 Semanas PAE (L / X)"
-                       title="Haz clic para cambiar el nombre del mes o bloque"
+                <input type="text" id="block-label-input" value="Semana 1 (L–V)"
+                       title="Haz clic para cambiar el nombre de la semana"
                        class="text-[11px] sm:text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-emerald-500 rounded-md px-1.5 py-0.5 outline-none transition w-44 sm:w-56" />
               </div>
             </div>
           </div>
 
-          <button onclick="toggleSound()" id="btn-sound-mobile" title="Activar o silenciar sonidos"
+          <button type="button" onclick="toggleSound()" id="btn-sound-mobile" title="Activar o silenciar sonidos"
                   class="lg:hidden p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer">
             <i id="sound-icon-mobile" class="fa-solid fa-volume-high text-xs"></i>
           </button>
         </div>
 
-        <!-- Utilidades Compactas -->
+        <!-- Utilidades -->
         <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="togglePrivacyMode()" id="btn-privacy"
+          <button type="button" onclick="openCalendarModal()"
+                  class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-calendar-days"></i>
+            <span>Calendario (L–V)</span>
+          </button>
+
+          <button type="button" onclick="togglePrivacyMode()" id="btn-privacy"
                   title="Mostrar solo las 2 primeras letras de cada nombre"
                   class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-user-secret text-slate-500"></i>
             <span id="privacy-btn-text">Nombres / Iniciales</span>
           </button>
 
-          <button onclick="openAddModal()"
+          <button type="button" onclick="openAddModal()"
                   class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-user-plus"></i>
             <span>Añadir alumnos</span>
           </button>
 
-          <button onclick="toggleSound()" id="btn-sound" title="Activar o silenciar sonidos"
+          <button type="button" onclick="toggleSound()" id="btn-sound" title="Activar o silenciar sonidos"
                   class="hidden lg:inline-flex p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition cursor-pointer">
             <i id="sound-icon" class="fa-solid fa-volume-high text-xs"></i>
           </button>
         </div>
       </div>
 
-      <!-- Pestañas de Navegación Compactas -->
+      <!-- Pestañas de Navegación -->
       <nav aria-label="Vistas de la Liga PAE" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 mt-2.5">
-        <button id="tab-daily" onclick="switchTab('daily')"
+        <button type="button" id="tab-daily" onclick="switchTab('daily')"
                 class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-600 text-white shadow-2xs">
           <i class="fa-solid fa-table-cells"></i>
-          <span>Registro Mensual</span>
+          <span>Registro Semanal</span>
         </button>
 
-        <button id="tab-monthly" onclick="switchTab('monthly')"
+        <button type="button" id="tab-monthly" onclick="switchTab('monthly')"
                 class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
           <i class="fa-solid fa-trophy text-amber-500"></i>
           <span>Clasificación Mes</span>
         </button>
 
-        <button id="tab-general" onclick="switchTab('general')"
+        <button type="button" id="tab-general" onclick="switchTab('general')"
                 class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
           <i class="fa-solid fa-crown text-purple-600"></i>
           <span>Clasificación General</span>
@@ -177,40 +159,32 @@
   <!-- Contenido Principal -->
   <main class="max-w-[1600px] mx-auto px-2 sm:px-5 lg:px-7 py-3.5 flex-1 w-full">
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 1: REGISTRO MENSUAL COMPACTO (5 SEMANAS · 10 DÍAS PAE: L Y X)   -->
-    <!-- ===================================================================== -->
+    <!-- VISTA 1: REGISTRO SEMANAL (LUNES A VIERNES · L–V) -->
     <section id="view-daily" class="space-y-3">
-
-      <!-- Barra de Ayuda Táctil y Filtros Compactos -->
       <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
           <span class="text-slate-700 flex items-center gap-1 mr-0.5">
             <i class="fa-solid fa-palette text-emerald-600"></i> Leyenda:
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
-            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Trab.</strong> Trabajar: +10 / −10 (1 toque = +10 · 2 toques = −10 · 3 = 0)
+            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Trab</strong> Trabajo (+10)
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">
-            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comp.</strong> Comportamiento: botones −5 y +5
+            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comp</strong> Comportamiento: botones −5 y +5
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
-            <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra</strong> Extra / Racha: botones −5 y +5
+            <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra</strong> Extra / Racha (−5 / +5)
           </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <select id="week-filter" onchange="renderDailyTable()"
-                  class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
-            <option value="all">Todas las semanas (S1–S5)</option>
-            <option value="1">Semana 1</option>
-            <option value="2">Semana 2</option>
-            <option value="3">Semana 3</option>
-            <option value="4">Semana 4</option>
-            <option value="5">Semana 5</option>
-          </select>
+          <button type="button" onclick="openCalendarModal()"
+                  class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-regular fa-calendar-check text-emerald-600"></i>
+            <span>Elegir semana</span>
+          </button>
 
-          <button onclick="confirmCloseMonth()"
+          <button type="button" onclick="confirmCloseMonth()"
                   class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>Nuevo mes / Cerrar mes</span>
@@ -218,52 +192,26 @@
         </div>
       </div>
 
-      <!-- Tabla Matriz Compacta -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
-            <thead>
-              <!-- Fila 1 de cabecera: Las 5 semanas (10 días PAE: Lunes y Miércoles, 2 columnas por sesión: Trab. y Comp.) -->
-              <tr class="bg-slate-800 text-white text-center font-display text-xs sm:text-sm">
-                <th rowspan="2" class="sticky left-0 z-20 bg-slate-900 text-left px-2 sm:px-2.5 py-2 min-w-[104px] sm:min-w-[155px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">
-                  Alumno/a (<span id="tableHeaderGroup">PAE 6è</span>)
-                </th>
-                <th colspan="4" data-week-col="1" class="py-1 px-1 border-r border-slate-600 bg-blue-900/95">Sem 1</th>
-                <th colspan="4" data-week-col="2" class="py-1 px-1 border-r border-slate-600 bg-indigo-900/95">Sem 2</th>
-                <th colspan="4" data-week-col="3" class="py-1 px-1 border-r border-slate-600 bg-violet-900/95">Sem 3</th>
-                <th colspan="4" data-week-col="4" class="py-1 px-1 border-r border-slate-600 bg-teal-900/95">Sem 4</th>
-                <th colspan="4" data-week-col="5" class="py-1 px-1 border-r border-slate-600 bg-cyan-900/95">Sem 5</th>
-                <th rowspan="2" class="px-1.5 py-1 bg-amber-600 text-white min-w-[96px] border-r border-amber-500 text-[10px] leading-tight">
-                  Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
-                </th>
-                <th rowspan="2" class="sticky right-0 z-20 px-1.5 py-1 bg-emerald-700 text-white min-w-[78px] sm:min-w-[92px] border-l border-emerald-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
-                  Total Mes<br><span class="text-[9px] font-sans font-normal text-emerald-100">(Fijo)</span>
-                </th>
-                <th rowspan="2" class="px-1.5 py-1 bg-slate-800 text-slate-300 w-12 text-[10px]">Edit</th>
-              </tr>
-              <tr id="session-subheaders-row" class="bg-slate-700 text-slate-100 text-[9px] font-semibold">
-                <!-- Generado dinámicamente -->
-              </tr>
-            </thead>
-            <tbody id="daily-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm">
-              <!-- Filas generadas dinámicamente -->
-            </tbody>
+            <thead></thead>
+            <tbody id="daily-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
           </table>
         </div>
 
-        <!-- Pie de tabla compacto -->
         <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 w-full sm:w-auto">
             <input type="text" id="quick-name-input" placeholder="Añadir alumno nuevo..."
                    onkeypress="if(event.key === 'Enter') handleQuickAdd()"
                    class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white flex-1 sm:w-48" />
-            <button onclick="handleQuickAdd()"
+            <button type="button" onclick="handleQuickAdd()"
                     class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer">
               + Añadir
             </button>
           </div>
 
-          <button onclick="exportCSV()"
+          <button type="button" onclick="exportCSV()"
                   class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar Excel (CSV)</span>
@@ -271,13 +219,13 @@
         </div>
       </div>
 
-      <!-- Leyenda Compacta de Niveles Mensuales -->
+      <!-- Leyenda de Niveles Mensuales PAE -->
       <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100 text-xs">
           <span class="font-display font-bold text-slate-800">
             <i class="fa-solid fa-bullseye text-emerald-600 mr-1"></i> Niveles Mensuales PAE (Objetivo: 130 p · Máx: 150 p)
           </span>
-          <span class="text-[11px] text-slate-500">10 sesiones PAE: L y X · Total Mes: fijo</span>
+          <span class="text-[11px] text-slate-500">Calendario semanal de lunes a viernes (L–V)</span>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
           <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
@@ -312,31 +260,22 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 2: CLASIFICACIÓN DEL MES                                        -->
-    <!-- ===================================================================== -->
+    <!-- VISTA 2: CLASIFICACIÓN DEL MES -->
     <section id="view-monthly" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="switchTab('daily')"
-                  class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-arrow-left text-emerald-600"></i>
-            <span>Volver al Registro Mensual</span>
-          </button>
-          <a href="https://la-liga-del-estudio.web.app/" target="_blank" rel="noopener noreferrer"
-             class="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-link"></i>
-            <span>la-liga-del-estudio.web.app</span>
-          </a>
-        </div>
+        <button type="button" onclick="switchTab('daily')"
+                class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-emerald-600"></i>
+          <span>Volver al Registro Semanal</span>
+        </button>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="exportCSV()"
+          <button type="button" onclick="exportCSV()"
                   class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar CSV</span>
           </button>
-          <button onclick="confirmCloseMonth()"
+          <button type="button" onclick="confirmCloseMonth()"
                   class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>Nuevo mes / Cerrar mes</span>
@@ -350,7 +289,6 @@
             Podio Mensual · <span id="monthlyPodioGroup">PAE 6è</span>
           </span>
           <h2 class="font-display text-xl sm:text-2xl font-bold">Campeones del Mes PAE</h2>
-          <p class="text-xs text-emerald-100 mt-0.5">Objetivo mensual: 130 puntos · Máximo mensual: 150 puntos</p>
         </div>
         <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-4xl mx-auto"></div>
       </div>
@@ -366,7 +304,7 @@
               <tr class="bg-slate-100/70 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
                 <th class="py-2.5 px-3 font-bold w-16 text-center">Puesto</th>
                 <th class="py-2.5 px-3 font-bold">Alumno / a</th>
-                <th class="py-2.5 px-3 font-bold text-center">Sesiones (trab / comp)</th>
+                <th class="py-2.5 px-3 font-bold text-center">Criterios (Trab / Comp)</th>
                 <th class="py-2.5 px-3 font-bold">Nivel Mes</th>
                 <th class="py-2.5 px-3 font-bold min-w-[170px]">Progreso (130 p)</th>
                 <th class="py-2.5 px-4 font-bold text-right">Total Mes</th>
@@ -378,31 +316,22 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 3: CLASIFICACIÓN GENERAL ACUMULADA                              -->
-    <!-- ===================================================================== -->
+    <!-- VISTA 3: CLASIFICACIÓN GENERAL ACUMULADA -->
     <section id="view-general" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="switchTab('daily')"
-                  class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-arrow-left text-emerald-600"></i>
-            <span>Volver al Registro Mensual</span>
-          </button>
-          <a href="https://la-liga-del-estudio.web.app/" target="_blank" rel="noopener noreferrer"
-             class="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-link"></i>
-            <span>la-liga-del-estudio.web.app</span>
-          </a>
-        </div>
+        <button type="button" onclick="switchTab('daily')"
+                class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-emerald-600"></i>
+          <span>Volver al Registro Semanal</span>
+        </button>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="exportCSV()"
+          <button type="button" onclick="exportCSV()"
                   class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar Histórico CSV</span>
           </button>
-          <button onclick="confirmResetAll()"
+          <button type="button" onclick="confirmResetAll()"
                   class="px-3.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-rotate-left"></i>
             <span>Reiniciar Todo</span>
@@ -416,7 +345,6 @@
             Liga Acumulada PAE · <span id="generalPodioGroup">PAE 6è</span>
           </span>
           <h2 class="font-display text-xl sm:text-2xl font-bold">Clasificación General Acumulada</h2>
-          <p class="text-xs text-indigo-200 mt-0.5">Suma los meses anteriores + el mes actual</p>
         </div>
         <div id="general-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-4xl mx-auto"></div>
       </div>
@@ -448,15 +376,15 @@
 
   <!-- Pie de página -->
   <footer class="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] text-slate-400 flex items-center justify-center gap-2">
-    <span>Guardado automático activo entre móvil y ordenador</span>
+    <span>Liga PAE · Calendario semanal (L–V)</span>
     <span>·</span>
     <span id="firebase-status-badge" class="inline-flex items-center gap-1 text-emerald-600/90 font-medium select-none">
       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-      <span id="firebase-status-label">Conectando...</span>
+      <span id="firebase-status-label">Listo (L–V)</span>
     </span>
   </footer>
 
-  <!-- Contenedor Toast -->
+  <!-- Toast -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <!-- Modal Confirmación -->
@@ -472,10 +400,10 @@
         </div>
       </div>
       <div class="flex justify-end gap-2 mt-5">
-        <button onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button id="modal-confirm-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
+        <button type="button" id="modal-confirm-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Confirmar
         </button>
       </div>
@@ -495,7 +423,7 @@
             <p class="text-[11px] text-slate-500">Uno por línea o separados por comas</p>
           </div>
         </div>
-        <button onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button type="button" onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -506,10 +434,10 @@
         <span>Ordenar lista alfabéticamente (A–Z)</span>
       </label>
       <div class="flex justify-end gap-2">
-        <button onclick="closeAddModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button type="button" onclick="closeAddModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button onclick="handleBulkAdd()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
+        <button type="button" onclick="handleBulkAdd()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Guardar alumnos
         </button>
       </div>
@@ -521,7 +449,7 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-display text-base font-bold text-slate-900">Editar nombre</h3>
-        <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -530,10 +458,10 @@
              onkeypress="if(event.key === 'Enter') saveEditStudent()"
              class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-semibold text-slate-800 mb-4" />
       <div class="flex justify-end gap-2">
-        <button onclick="closeEditModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button type="button" onclick="closeEditModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button onclick="saveEditStudent()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
+        <button type="button" onclick="saveEditStudent()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Guardar
         </button>
       </div>
@@ -545,340 +473,1091 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-display text-base font-bold text-slate-900">Foto del Logo</h3>
-        <button onclick="closeLogoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button type="button" onclick="closeLogoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div class="space-y-3 text-xs text-slate-600">
         <button type="button" onclick="document.getElementById('logo-file-input').click()"
-                class="w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/60 hover:bg-emerald-100/70 text-emerald-800 font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                class="w-full py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold transition flex items-center justify-center gap-2 cursor-pointer">
           <i class="fa-solid fa-upload"></i>
-          <span>Elegir foto desde mi dispositivo</span>
+          <span>Subir imagen desde el dispositivo</span>
         </button>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">O pegar enlace de imagen</label>
-          <input type="url" id="logo-url-input" placeholder="https://ejemplo.com/logo.png"
-                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs text-slate-800" />
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
-        <button type="button" onclick="resetAppLogo()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-          Quitar foto
-        </button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeLogoModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
-            Cancelar
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="resetCustomLogo()"
+                  class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">
+            Restaurar icono
           </button>
-          <button type="button" onclick="saveLogoUrl()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-            Guardar enlace
+          <button type="button" onclick="closeLogoModal()"
+                  class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer">
+            Cerrar
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Contenedor Firebase -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- Modal Calendario Semanal (L–V) -->
+  <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-calendar-days"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900">Calendario semanal (L–V)</h3>
+            <p class="text-[11px] text-slate-500">Elige el mes y la semana con sus días reales de lunes a viernes</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCalendarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyB6iMPSIVk9-6q5gyVR_3g-tBxoLzyWfMw",
-      authDomain: "la-liga-del-estudio.firebaseapp.com",
-      projectId: "la-liga-del-estudio",
-      storageBucket: "la-liga-del-estudio.firebasestorage.app",
-      messagingSenderId: "245177501637",
-      appId: "1:245177501637:web:09ba677b90e4ac79a2edac",
-      measurementId: "G-CL6PXX9DN8"
-    };
+      <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 mb-3">
+        <button type="button" onclick="shiftCalendarMonth(-1)"
+                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">
+          Diciembre 2026
+        </div>
+        <button type="button" onclick="shiftCalendarMonth(1)"
+                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
 
-    const DOC_ID = "aula_MariAyKankeL10_pae_5e_6e";
-    const FALLBACK_STORAGE_KEY = "liga_pae_5e_6e_v1";
-    const fbApp = initializeApp(firebaseConfig);
-    const fbAuth = getAuth(fbApp);
-    const fbDb = getFirestore(fbApp);
+      <div id="calendar-weeks-list" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
 
-    let fbUser = null;
-    let fbUnsubscribe = null;
-    let fbWriteTimer = null;
-    let lastRemoteHash = "";
-
-    function getDocRef() {
-      return doc(fbDb, "artifacts", "la-liga-del-estudio", "public", "data", "clases", DOC_ID);
-    }
-
-    function getActiveStorageKey() {
-      return typeof STORAGE_KEY === "string" ? STORAGE_KEY : FALLBACK_STORAGE_KEY;
-    }
-
-    function getCurrentAppState() {
-      if (typeof appState !== "undefined" && appState) {
-        return appState;
-      }
-      if (window.__paeAppState) {
-        return window.__paeAppState;
-      }
-      try {
-        const raw = localStorage.getItem(getActiveStorageKey());
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.groups) {
-            window.__paeAppState = parsed;
-            return parsed;
-          }
-        }
-      } catch (e) {
-        console.warn("No se pudo leer appState desde localStorage:", e);
-      }
-      return null;
-    }
-
-    function setCurrentAppState(nextState) {
-      window.__paeAppState = nextState;
-      if (typeof appState !== "undefined") {
-        appState = nextState;
-      }
-    }
-
-    function updateFirebaseBadge(text, ok) {
-      const badge = document.getElementById("firebase-status-badge");
-      const label = document.getElementById("firebase-status-label");
-      if (!badge || !label) return;
-      label.textContent = text;
-      badge.className = ok
-        ? "inline-flex items-center gap-1 text-emerald-600/90 font-medium select-none"
-        : "inline-flex items-center gap-1 text-amber-600/90 font-medium select-none";
-    }
-
-    window.pushStateToFirebase = async function () {
-      const stateRef = getCurrentAppState();
-      if (!fbUser || !stateRef) return false;
-      try {
-        const payload = {
-          updatedAt: Date.now(),
-          logoDataUrl: stateRef.logoDataUrl || "",
-          privacyMode: !!stateRef.privacyMode,
-          soundEnabled: stateRef.soundEnabled !== undefined ? stateRef.soundEnabled : true,
-          groups: stateRef.groups
-        };
-        lastRemoteHash = JSON.stringify(payload.groups) + "|" + (payload.logoDataUrl || "");
-        await setDoc(getDocRef(), payload);
-        updateFirebaseBadge("Firebase Activo (5è y 6è)", true);
-        return true;
-      } catch (err) {
-        console.error("Error guardando en Firestore:", err);
-        updateFirebaseBadge("Revisar Reglas FB", false);
-        return false;
-      }
-    };
-
-    window.scheduleFirebasePush = function () {
-      if (!fbUser) return;
-      clearTimeout(fbWriteTimer);
-      fbWriteTimer = setTimeout(() => {
-        window.pushStateToFirebase();
-      }, 450);
-    };
-
-    function subscribeToFirebase() {
-      if (!fbUser) return;
-      if (fbUnsubscribe) fbUnsubscribe();
-
-      fbUnsubscribe = onSnapshot(
-        getDocRef(),
-        (snap) => {
-          updateFirebaseBadge("Firebase Activo (5è y 6è)", true);
-          if (!snap.exists()) {
-            window.pushStateToFirebase();
-            return;
-          }
-          const data = snap.data();
-          if (!data || !data.groups || !data.groups["5e"] || !data.groups["6e"]) return;
-          if (typeof lastLocalEditTime !== "undefined" && Date.now() - lastLocalEditTime < 2200) {
-            return;
-          }
-          const incomingHash = JSON.stringify(data.groups) + "|" + (data.logoDataUrl || "");
-          if (incomingHash !== lastRemoteHash) {
-            lastRemoteHash = incomingHash;
-            const currentState = getCurrentAppState() || {};
-            const mergedState = {
-              currentTab: currentState.currentTab || "daily",
-              activeGroup: currentState.activeGroup || "6e",
-              logoDataUrl: data.logoDataUrl !== undefined ? data.logoDataUrl : (currentState.logoDataUrl || ""),
-              privacyMode: !!data.privacyMode,
-              soundEnabled: data.soundEnabled !== undefined ? data.soundEnabled : true,
-              groups: data.groups
-            };
-            setCurrentAppState(mergedState);
-            try {
-              localStorage.setItem(getActiveStorageKey(), JSON.stringify(mergedState));
-            } catch (storageErr) {
-              console.warn("No se pudo guardar en localStorage:", storageErr);
-            }
-            if (typeof syncGroupUI === "function") syncGroupUI();
-            if (typeof renderLogo === "function") renderLogo();
-            if (typeof updatePrivacyButton === "function") updatePrivacyButton();
-            if (typeof updateSoundIcon === "function") updateSoundIcon();
-            if (typeof renderAll === "function") renderAll();
-          }
-        },
-        (error) => {
-          console.error("Error leyendo Firestore:", error);
-          updateFirebaseBadge("Revisar Reglas FB", false);
-        }
-      );
-    }
-
-    onAuthStateChanged(fbAuth, (user) => {
-      if (user) {
-        fbUser = user;
-        subscribeToFirebase();
-      }
-    });
-
-    signInAnonymously(fbAuth).catch(() => {
-      updateFirebaseBadge("Guardado local activo", false);
-    });
-  </script>
+      <div class="flex justify-end mt-4">
+        <button type="button" onclick="closeCalendarModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
-    // =========================================================================
-    // ESTADO GLOBAL COMPARTIDO
-    // =========================================================================
-    const STORAGE_KEY = 'liga_pae_5e_6e_v1';
-    const MONTHLY_GOAL = 130;
-    const MONTHLY_MAX = 150;
-    const PAE_SESSIONS = [
-      { key: 's1_l', week: 1, day: 'L', shortHeader: 'S1 · L' },
-      { key: 's1_x', week: 1, day: 'X', shortHeader: 'S1 · X' },
-      { key: 's2_l', week: 2, day: 'L', shortHeader: 'S2 · L' },
-      { key: 's2_x', week: 2, day: 'X', shortHeader: 'S2 · X' },
-      { key: 's3_l', week: 3, day: 'L', shortHeader: 'S3 · L' },
-      { key: 's3_x', week: 3, day: 'X', shortHeader: 'S3 · X' },
-      { key: 's4_l', week: 4, day: 'L', shortHeader: 'S4 · L' },
-      { key: 's4_x', week: 4, day: 'X', shortHeader: 'S4 · X' },
-      { key: 's5_l', week: 5, day: 'L', shortHeader: 'S5 · L' },
-      { key: 's5_x', week: 5, day: 'X', shortHeader: 'S5 · X' }
+    const STORAGE_KEY = "liga_pae_calendar_lv_v3_tc";
+    const DAY_SLOTS = [
+      { key: "l", short: "Lun" },
+      { key: "m", short: "Mar" },
+      { key: "x", short: "Mié" },
+      { key: "j", short: "Jue" },
+      { key: "v", short: "Vie" }
     ];
 
-    let appState = window.__paeAppState || {
-      currentTab: 'daily',
-      activeGroup: '6e',
-      logoDataUrl: '',
+    const DEFAULT_ROSTERS = {
+      "5e": [],
+      "6e": ["Momby", "Khadim", "Josué", "Yasmin", "Hancock", "Alison", "Mónica", "Toni", "Valentina"]
+    };
+
+    const INITIAL_WEEK_SCORES_6E = {
+      "Momby": { l: { trab: 10, comp: 0 } },
+      "Khadim": { l: { trab: 0, comp: -5 } },
+      "Josué": { l: { trab: 0, comp: -5 } },
+      "Yasmin": { l: { trab: 0, comp: -5 } },
+      "Hancock": { l: { trab: 0, comp: 5 } },
+      "Alison": { l: { trab: 0, comp: 5 } },
+      "Mónica": { l: { trab: 10, comp: 0 } },
+      "Toni": { l: { trab: 0, comp: 5 } },
+      "Valentina": { l: { trab: 10, comp: 0 } }
+    };
+
+    let appState = {
+      currentGroup: "6e",
+      currentWeek: 1,
+      selectedWeekRange: null,
+      blockLabel: "Semana 1 (L–V)",
       privacyMode: false,
       soundEnabled: true,
+      customLogo: "",
       groups: {
-        '5e': { blockLabel: 'Diciembre · PAE 5è', students: [] },
-        '6e': { blockLabel: 'Diciembre · PAE 6è', students: [] }
+        "5e": { students: [], weeksHistory: {}, monthlyAccum: {} },
+        "6e": { students: [], weeksHistory: {}, monthlyAccum: {} }
       }
     };
-    window.__paeAppState = appState;
 
-    function createEmptySessions() {
+    let calendarCursorDate = new Date(2026, 11, 7);
+    let pendingConfirmAction = null;
+    let activeWeekStorageKey = "week_1";
+    let audioCtx = null;
+
+    function getWeekStorageKey(weekNum = 1, weekRange = null) {
+      if (weekRange && weekRange.startIso) {
+        return `cal_${weekRange.startIso}`;
+      }
+      const cleanWeek = Number(weekNum) || 1;
+      const cleanLabel = String(appState.blockLabel || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      return cleanLabel ? `wk_${cleanWeek}_${cleanLabel}` : `wk_${cleanWeek}`;
+    }
+
+    function getCurrentGroupData() {
+      const grpKey = appState.currentGroup === "5e" ? "5e" : "6e";
+      appState.groups = appState.groups || {};
+      if (!appState.groups[grpKey]) {
+        appState.groups[grpKey] = { students: [], weeksHistory: {}, monthlyAccum: {} };
+      }
+      const grp = appState.groups[grpKey];
+      grp.students = Array.isArray(grp.students) ? grp.students : [];
+      grp.weeksHistory = grp.weeksHistory && typeof grp.weeksHistory === "object" ? grp.weeksHistory : {};
+      grp.monthlyAccum = grp.monthlyAccum && typeof grp.monthlyAccum === "object" ? grp.monthlyAccum : {};
+      return grp;
+    }
+
+    function snapshotCurrentWeekToHistory(weekKey) {
+      if (!weekKey) return;
+      const g = getCurrentGroupData();
+      const snapshot = {};
+      g.students.forEach(st => {
+        snapshot[st.id] = {
+          days: cloneDaysMap(st.days),
+          extraAdjust: Number(st.extraAdjust) || 0
+        };
+      });
+      g.weeksHistory[weekKey] = snapshot;
+    }
+
+    function loadWeekFromHistory(weekNum, weekRange, nextKey) {
+      const g = getCurrentGroupData();
+      appState.currentWeek = Number(weekNum) || 1;
+      appState.selectedWeekRange = weekRange ? Object.assign({}, weekRange) : null;
+      const targetKey = nextKey || getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      activeWeekStorageKey = targetKey;
+
+      const savedWeek = g.weeksHistory[targetKey];
+      g.students.forEach(st => {
+        if (savedWeek && savedWeek[st.id]) {
+          st.days = cloneDaysMap(savedWeek[st.id].days);
+          st.extraAdjust = Number(savedWeek[st.id].extraAdjust) || 0;
+        } else {
+          st.days = cloneDaysMap(null);
+          st.extraAdjust = 0;
+        }
+      });
+    }
+
+    function toIsoDateLocal(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getActiveWeekDatesMap() {
       const map = {};
-      PAE_SESSIONS.forEach(s => {
-        map[s.key] = { trab: 0, compPts: 0 };
+      const range = appState.selectedWeekRange;
+      if (!range || !range.startIso) {
+        DAY_SLOTS.forEach(slot => { map[slot.key] = slot.short; });
+        return map;
+      }
+      const parts = range.startIso.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) {
+        DAY_SLOTS.forEach(slot => { map[slot.key] = slot.short; });
+        return map;
+      }
+      const base = new Date(parts[0], parts[1] - 1, parts[2]);
+      DAY_SLOTS.forEach((slot, idx) => {
+        const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + idx);
+        map[slot.key] = `${slot.short} ${dt.getDate()}`;
       });
       return map;
     }
 
-    function createStudent(name, idx = 0) {
+    function getStudentStats(student) {
+      const g = getCurrentGroupData();
+      const days = cloneDaysMap(student.days);
+      let trabPoints = 0;
+      let compPoints = 0;
+
+      DAY_SLOTS.forEach(slot => {
+        const d = days[slot.key];
+        trabPoints += Number(d.trab) || 0;
+        compPoints += Number(d.comp) || 0;
+      });
+
+      const extraAdjust = Number(student.extraAdjust) || 0;
+      const weekTotal = trabPoints + compPoints + extraAdjust;
+
+      const accumEntry = g.monthlyAccum[student.id] || {};
+      const priorWeeksTotal = Number(accumEntry.priorWeeksTotal) || 0;
+      const pastGeneralPoints = Number(student.pastGeneralPoints) || 0;
+
+      const monthlyPoints = priorWeeksTotal + weekTotal;
+      const generalPoints = pastGeneralPoints + monthlyPoints;
+
       return {
-        id: `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-        name: String(name || '').trim(),
-        sessions: createEmptySessions(),
-        extraAdjust: 0,
-        pastGeneralPoints: 0
+        trabPoints,
+        compPoints,
+        extraAdjust,
+        weekTotal,
+        priorWeeksTotal,
+        monthlyPoints,
+        pastGeneralPoints,
+        generalPoints
       };
     }
 
-    function getCurrentGroup() {
-      const grpKey = appState.activeGroup === '5e' ? '5e' : '6e';
-      if (!appState.groups[grpKey]) {
-        appState.groups[grpKey] = { blockLabel: `Diciembre · PAE ${grpKey}`, students: [] };
+    function getLevelInfo(points) {
+      const p = Number(points) || 0;
+      if (p >= 145) {
+        return {
+          emoji: "⭐",
+          label: "Estrella PAE",
+          badge: "bg-amber-50 text-amber-900 border-amber-200"
+        };
       }
-      return appState.groups[grpKey];
+      if (p >= 130) {
+        return {
+          emoji: "🎯",
+          label: "Meta 130p",
+          badge: "bg-emerald-50 text-emerald-900 border-emerald-200"
+        };
+      }
+      if (p >= 60) {
+        return {
+          emoji: "🧭",
+          label: "En camino",
+          badge: "bg-sky-50 text-sky-900 border-sky-200"
+        };
+      }
+      return {
+        emoji: "🌱",
+        label: "Inicial",
+        badge: "bg-slate-100 text-slate-700 border-slate-200"
+      };
     }
 
-    function getGroupNameLabel() {
-      return appState.activeGroup === '5e' ? 'PAE 5è' : 'PAE 6è';
+    function getLeagueInfo(points) {
+      const p = Number(points) || 0;
+      if (p >= 450) return { label: "💎 Leyenda", badge: "bg-purple-100 text-purple-900 border-purple-200" };
+      if (p >= 300) return { label: "🥇 Oro", badge: "bg-amber-100 text-amber-900 border-amber-200" };
+      if (p >= 150) return { label: "🥈 Plata", badge: "bg-slate-100 text-slate-800 border-slate-300" };
+      return { label: "🥉 Bronce", badge: "bg-orange-100 text-orange-900 border-orange-200" };
     }
 
-    function getStudentMetrics(student) {
-      let posTrab = 0;
-      let trabPoints = 0;
-      let compTotal = 0;
-      PAE_SESSIONS.forEach(s => {
-        const cell = (student.sessions && student.sessions[s.key]) || { trab: 0, compPts: 0 };
-        const trabVal = Number(cell.trab) || 0;
-        if (trabVal === 1) {
-          posTrab++;
-          trabPoints += 10;
-        } else if (trabVal === -1) {
-          trabPoints -= 10;
+    function formatStudentName(name) {
+      const clean = String(name || "").trim();
+      if (!clean) return "";
+      if (!appState.privacyMode) return clean;
+      return clean.slice(0, 2).toUpperCase();
+    }
+
+    function cycleCriterion(studentId, dayKey, critKey, stepVal) {
+      const g = getCurrentGroupData();
+      const st = g.students.find(s => s.id === studentId);
+      if (!st) return;
+
+      st.days = cloneDaysMap(st.days);
+      const currentVal = Number(st.days[dayKey][critKey]) || 0;
+      let nextVal = 0;
+
+      if (critKey === "trab") {
+        if (currentVal > 0) {
+          nextVal = 0;
+          playScoreSound("zero");
+        } else {
+          nextVal = 10;
+          playScoreSound("pos");
         }
-        compTotal += Number(cell.compPts) || 0;
-      });
-      const extraAdjust = Number(student.extraAdjust) || 0;
-      const monthlyPoints = trabPoints + compTotal + extraAdjust;
-      const goalMet = monthlyPoints >= MONTHLY_GOAL;
-      const generalPoints = (Number(student.pastGeneralPoints) || 0) + monthlyPoints;
-      return { posTrab, trabPoints, compTotal, extraAdjust, monthlyPoints, goalMet, generalPoints };
-    }
+      } else {
+        const step = Math.abs(Number(stepVal) || 5);
+        if (currentVal === 0) {
+          nextVal = step;
+          playScoreSound("pos");
+        } else if (currentVal > 0) {
+          nextVal = -step;
+          playScoreSound("neg");
+        } else {
+          nextVal = 0;
+          playScoreSound("zero");
+        }
+      }
 
-    function getMonthlyLevel(pts) {
-      if (pts >= 145) return { emoji: '⭐', label: 'Estrella PAE', badge: 'bg-amber-100 text-amber-800 border-amber-300', bar: 'bg-amber-500' };
-      if (pts >= MONTHLY_GOAL) return { emoji: '🎯', label: 'Meta 130p', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', bar: 'bg-emerald-500' };
-      if (pts >= 60) return { emoji: '🧭', label: 'En camino', badge: 'bg-sky-100 text-sky-800 border-sky-300', bar: 'bg-sky-500' };
-      return { emoji: '🌱', label: 'Inicial', badge: 'bg-slate-100 text-slate-700 border-slate-300', bar: 'bg-slate-400' };
-    }
-
-    function getGeneralLeague(pts) {
-      if (pts >= 770) return { emoji: '💎', label: 'Leyenda', badge: 'bg-purple-100 text-purple-800 border-purple-300' };
-      if (pts >= 440) return { emoji: '🥇', label: 'Oro', badge: 'bg-amber-100 text-amber-800 border-amber-300' };
-      if (pts >= 220) return { emoji: '🥈', label: 'Plata', badge: 'bg-slate-200 text-slate-800 border-slate-300' };
-      return { emoji: '🥉', label: 'Bronce', badge: 'bg-orange-100 text-orange-800 border-orange-300' };
-    }
-
-    function formatDisplayName(name) {
-      if (!appState.privacyMode) return name;
-      const clean = String(name || '').trim();
-      return clean.length <= 2 ? clean.toUpperCase() : clean.substring(0, 2).toUpperCase() + '.';
-    }
-
-    function syncGroupUI() {
-      const is5e = appState.activeGroup === '5e';
-      const b5 = document.getElementById('btn-group-5e');
-      const b6 = document.getElementById('btn-group-6e');
-      if (b5) b5.className = `px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer ${is5e ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`;
-      if (b6) b6.className = `px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer ${!is5e ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`;
-      const label = getGroupNameLabel();
-      const hdr = document.getElementById('tableHeaderGroup');
-      const mPod = document.getElementById('monthlyPodioGroup');
-      const gPod = document.getElementById('generalPodioGroup');
-      const addLbl = document.getElementById('addModalGroupLabel');
-      const blkInp = document.getElementById('block-label-input');
-      if (hdr) hdr.textContent = label;
-      if (mPod) mPod.textContent = label;
-      if (gPod) gPod.textContent = label;
-      if (addLbl) addLbl.textContent = label;
-      if (blkInp) blkInp.value = getCurrentGroup().blockLabel || `Diciembre · ${label}`;
-    }
-
-    function switchGroup(grp) {
-      appState.activeGroup = grp === '5e' ? '5e' : '6e';
-      syncGroupUI();
+      st.days[dayKey][critKey] = nextVal;
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
       saveState();
       renderAll();
     }
 
-    function saveState() {
-      window.__paeAppState = appState;
+    function renderCriterionButton(studentId, dayKey, critKey, val, posLabel, negLabel, posBgClass, negBgClass) {
+      const num = Number(val) || 0;
+      const step = Math.abs(parseInt(posLabel.replace(/[^\d-]/g, ""), 10)) || 5;
+      let btnClass = "bg-slate-100 hover:bg-slate-200 text-slate-500 border-slate-200";
+      let text = "0";
+
+      if (num > 0) {
+        btnClass = `${posBgClass} text-white border-transparent shadow-2xs`;
+        text = `+${num}`;
+      } else if (num < 0) {
+        btnClass = `${negBgClass} text-white border-transparent shadow-2xs`;
+        text = `${num}`;
+      }
+
+      return `
+        <button type="button"
+                onclick="cycleCriterion('${studentId}', '${dayKey}', '${critKey}', ${step})"
+                title="${critKey.toUpperCase()} (${posLabel} / ${negLabel})"
+                class="habit-btn w-10 h-6 rounded-md border font-display font-bold text-[10px] inline-flex items-center justify-center cursor-pointer ${btnClass}">
+          ${text}
+        </button>
+      `;
+    }
+
+    function adjustCriterion(studentId, dayKey, critKey, delta) {
+      const g = getCurrentGroupData();
+      const st = g.students.find(s => s.id === studentId);
+      if (!st) return;
+      st.days = cloneDaysMap(st.days);
+      const step = Number(delta) || 0;
+      st.days[dayKey][critKey] = (Number(st.days[dayKey][critKey]) || 0) + step;
+      playScoreSound(step > 0 ? "pos" : "neg");
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
+      saveState();
+      renderAll();
+    }
+
+    function renderCompStepControls(studentId, dayKey, val) {
+      const num = Number(val) || 0;
+      const colorCls = num > 0 ? "text-sky-700" : num < 0 ? "text-rose-700" : "text-slate-600";
+      const label = num > 0 ? `+${num}` : `${num}`;
+      return `
+        <div class="inline-flex items-center gap-0.5 bg-sky-50/60 border border-sky-100 rounded-md px-0.5 py-0.5">
+          <button type="button"
+                  onclick="adjustCriterion('${studentId}', '${dayKey}', 'comp', -5)"
+                  title="Restar 5 de comportamiento"
+                  class="habit-btn w-5 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[9px] inline-flex items-center justify-center cursor-pointer">
+            −5
+          </button>
+          <span class="font-display font-bold text-[10px] min-w-[20px] text-center ${colorCls}">${label}</span>
+          <button type="button"
+                  onclick="adjustCriterion('${studentId}', '${dayKey}', 'comp', 5)"
+                  title="Sumar 5 de comportamiento"
+                  class="habit-btn w-5 h-5 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-[9px] inline-flex items-center justify-center cursor-pointer">
+            +5
+          </button>
+        </div>
+      `;
+    }
+
+    function adjustExtra(studentId, delta) {
+      const g = getCurrentGroupData();
+      const st = g.students.find(s => s.id === studentId);
+      if (!st) return;
+      st.extraAdjust = (Number(st.extraAdjust) || 0) + (Number(delta) || 0);
+      playScoreSound(delta > 0 ? "pos" : "neg");
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
+      saveState();
+      renderAll();
+    }
+
+    function renderGroupLabels() {
+      const label = appState.currentGroup === "5e" ? "PAE 5è" : "PAE 6è";
+      ["monthlyPodioGroup", "generalPodioGroup", "addModalGroupLabel"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = label;
+      });
+
+      const btn5e = document.getElementById("btn-group-5e");
+      const btn6e = document.getElementById("btn-group-6e");
+      if (btn5e) {
+        btn5e.className = appState.currentGroup === "5e"
+          ? "px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer bg-emerald-600 text-white shadow-2xs"
+          : "px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+      }
+      if (btn6e) {
+        btn6e.className = appState.currentGroup === "6e"
+          ? "px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer bg-emerald-600 text-white shadow-2xs"
+          : "px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+      }
+
+      const privTxt = document.getElementById("privacy-btn-text");
+      if (privTxt) {
+        privTxt.textContent = appState.privacyMode ? "Iniciales (Act.)" : "Nombres / Iniciales";
+      }
+    }
+
+    function switchGroup(groupKey) {
+      const target = groupKey === "5e" ? "5e" : "6e";
+      if (appState.currentGroup === target) return;
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
+      appState.currentGroup = target;
+      seedDefaultStudentsIfEmpty(target);
+      loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange, activeWeekStorageKey);
+      saveState();
+      renderAll();
+      showToast(`Cambiado a ${target === "5e" ? "PAE 5è" : "PAE 6è"}`);
+    }
+
+    function togglePrivacyMode() {
+      appState.privacyMode = !appState.privacyMode;
+      saveState();
+      renderAll();
+      showToast(appState.privacyMode ? "Modo iniciales activado" : "Nombres completos visibles");
+    }
+
+    function buildMonthWeeksLV(cursorDate) {
+      const year = cursorDate.getFullYear();
+      const month = cursorDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+
+      const dayOfWeek = firstDay.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      let monday = new Date(year, month, 1 + diffToMonday);
+
+      const weeks = [];
+      let idx = 1;
+      while (monday <= lastDay) {
+        const friday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 4);
+        const startIso = toIsoDateLocal(monday);
+        const endIso = toIsoDateLocal(friday);
+        const label = `Sem ${idx} · ${monday.getDate()}–${friday.getDate()} ${monday.toLocaleDateString("es-ES", { month: "short" })}`;
+        weeks.push({
+          weekNumber: idx,
+          startIso,
+          endIso,
+          label
+        });
+        monday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+        idx++;
+      }
+      return weeks;
+    }
+
+    function renderCalendarModal() {
+      const titleEl = document.getElementById("calendar-month-title");
+      const listEl = document.getElementById("calendar-weeks-list");
+      if (!titleEl || !listEl) return;
+
+      titleEl.textContent = calendarCursorDate.toLocaleDateString("es-ES", {
+        month: "long",
+        year: "numeric"
+      });
+
+      const weeks = buildMonthWeeksLV(calendarCursorDate);
+      const currentIso = appState.selectedWeekRange && appState.selectedWeekRange.startIso ? appState.selectedWeekRange.startIso : "";
+
+      listEl.innerHTML = weeks.map(w => {
+        const isSelected = currentIso === w.startIso;
+        return `
+          <button type="button"
+                  onclick='selectCalendarWeek(${JSON.stringify(w)})'
+                  class="w-full text-left px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
+                    isSelected
+                      ? "bg-emerald-50 border-emerald-400 text-emerald-950 font-bold"
+                      : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
+                  }">
+            <div>
+              <div class="text-xs font-bold">${w.label}</div>
+              <div class="text-[11px] text-slate-500">Lunes ${w.startIso} a Viernes ${w.endIso}</div>
+            </div>
+            <span class="text-xs font-display font-bold ${isSelected ? "text-emerald-700" : "text-slate-400"}">
+              ${isSelected ? "Activa" : "Elegir"}
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectCalendarWeek(weekObj) {
+      if (!weekObj || !weekObj.startIso) return;
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
+      appState.currentWeek = Number(weekObj.weekNumber) || 1;
+      appState.selectedWeekRange = {
+        startIso: weekObj.startIso,
+        endIso: weekObj.endIso,
+        label: weekObj.label
+      };
+      appState.blockLabel = weekObj.label;
+      const blkInp = document.getElementById("block-label-input");
+      if (blkInp) blkInp.value = weekObj.label;
+
+      const nextKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange, nextKey);
+      saveState();
+      closeCalendarModal();
+      renderAll();
+      showToast(`Semana seleccionada: ${weekObj.label}`);
+    }
+
+    function shiftCalendarMonth(deltaMonths) {
+      calendarCursorDate = new Date(
+        calendarCursorDate.getFullYear(),
+        calendarCursorDate.getMonth() + (Number(deltaMonths) || 0),
+        1
+      );
+      renderCalendarModal();
+    }
+
+    function openCalendarModal() {
+      renderCalendarModal();
+      const m = document.getElementById("calendar-modal");
+      if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+    }
+
+    function closeCalendarModal() {
+      const m = document.getElementById("calendar-modal");
+      if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+    }
+
+    function showToast(message) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      toast.className = "px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg animate-pop";
+      toast.textContent = String(message || "");
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2200);
+    }
+
+    function cloneDaysMap(rawDays) {
+      const src = rawDays && typeof rawDays === "object" ? rawDays : {};
+      const out = {};
+      DAY_SLOTS.forEach(slot => {
+        const item = src[slot.key] && typeof src[slot.key] === "object" ? src[slot.key] : {};
+        out[slot.key] = {
+          trab: Number(item.trab) || 0,
+          comp: Number(item.comp) || 0
+        };
+      });
+      return out;
+    }
+
+    function normalizeStudentRecord(rawStudent, index = 0) {
+      const item = rawStudent && typeof rawStudent === "object" ? rawStudent : {};
+      const cleanName = String(item.name || "").trim();
+      return {
+        id: item.id ? String(item.id) : `st_${index}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName,
+        days: cloneDaysMap(item.days),
+        extraAdjust: Number(item.extraAdjust) || 0,
+        pastGeneralPoints: Number(item.pastGeneralPoints) || 0
+      };
+    }
+
+    function seedDefaultStudentsIfEmpty(groupKey) {
+      const key = groupKey === "5e" ? "5e" : "6e";
+      appState.groups = appState.groups || {};
+      if (!appState.groups[key]) {
+        appState.groups[key] = { students: [], weeksHistory: {}, monthlyAccum: {} };
+      }
+      const grp = appState.groups[key];
+      if (!Array.isArray(grp.students) || grp.students.length === 0) {
+        const roster = DEFAULT_ROSTERS[key] || [];
+        grp.students = roster.map((name, idx) => {
+          const st = normalizeStudentRecord({ name }, idx);
+          if (key === "6e" && INITIAL_WEEK_SCORES_6E[name]) {
+            st.days = cloneDaysMap(INITIAL_WEEK_SCORES_6E[name]);
+          }
+          return st;
+        });
+        if (key === "6e" && grp.students.length > 0) {
+          const initialKey = getWeekStorageKey(1, null);
+          const snap = {};
+          grp.students.forEach(st => {
+            snap[st.id] = {
+              days: cloneDaysMap(st.days),
+              extraAdjust: Number(st.extraAdjust) || 0
+            };
+          });
+          grp.weeksHistory[initialKey] = snap;
+        }
+      }
+    }
+
+    function playScoreSound(kind) {
+      if (!appState.soundEnabled) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (kind === "pos") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (kind === "neg") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(165, now + 0.14);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
       } catch (e) {}
-      if (typeof window.scheduleFirebasePush === 'function') window.scheduleFirebasePush();
+    }
+
+    function toggleSound() {
+      appState.soundEnabled = !appState.soundEnabled;
+      updateSoundIcons();
+      saveState();
+      showToast(appState.soundEnabled ? "Sonidos activados" : "Sonidos silenciados");
+    }
+
+    function updateSoundIcons() {
+      const cls = appState.soundEnabled ? "fa-solid fa-volume-high text-xs" : "fa-solid fa-volume-xmark text-xs text-rose-500";
+      const i1 = document.getElementById("sound-icon");
+      const i2 = document.getElementById("sound-icon-mobile");
+      if (i1) i1.className = cls;
+      if (i2) i2.className = cls;
+    }
+
+    function applyLogoToUI() {
+      const img = document.getElementById("app-logo-img");
+      const icon = document.getElementById("app-logo-icon");
+      if (!img || !icon) return;
+      if (appState.customLogo) {
+        img.src = appState.customLogo;
+        img.classList.remove("hidden");
+        icon.classList.add("hidden");
+      } else {
+        img.src = "";
+        img.classList.add("hidden");
+        icon.classList.remove("hidden");
+      }
+    }
+
+    function openLogoModal() {
+      const m = document.getElementById("logo-modal");
+      if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+    }
+
+    function closeLogoModal() {
+      const m = document.getElementById("logo-modal");
+      if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+    }
+
+    function handleLogoUpload(ev) {
+      const file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        appState.customLogo = String(reader.result || "");
+        applyLogoToUI();
+        saveState();
+        closeLogoModal();
+        showToast("Logo actualizado");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetCustomLogo() {
+      appState.customLogo = "";
+      applyLogoToUI();
+      saveState();
+      closeLogoModal();
+      showToast("Icono restaurado");
+    }
+
+    function switchTab(tabName) {
+      const tabs = ["daily", "monthly", "general"];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle("hidden", t !== tabName);
+        if (btn) {
+          btn.className = t === tabName
+            ? "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-600 text-white shadow-2xs"
+            : "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80";
+        }
+      });
+      renderAll();
+    }
+
+    function renderDailyTable() {
+      const table = document.querySelector("#view-daily table");
+      if (!table) return;
+      const thead = table.querySelector("thead");
+      const tbody = document.getElementById("daily-tbody");
+      if (!thead || !tbody) return;
+
+      const g = getCurrentGroupData();
+      const groupTitle = appState.currentGroup === "5e" ? "PAE 5è" : "PAE 6è";
+      const labelsMap = getActiveWeekDatesMap();
+
+      const dayHeadersHtml = DAY_SLOTS.map(slot => {
+        const subLabel = labelsMap && labelsMap[slot.key] ? labelsMap[slot.key] : slot.short;
+        return `<th colspan="2" class="py-1 px-1 border-r border-slate-700 text-center">${subLabel}</th>`;
+      }).join("");
+
+      const critSubHeadersHtml = DAY_SLOTS.map(() => `
+        <th class="py-1 px-0.5 border-r border-slate-600 text-center text-emerald-300">Trab</th>
+        <th class="py-1 px-0.5 border-r border-slate-600 text-center text-sky-300">Comp</th>
+      `).join("");
+
+      thead.innerHTML = `
+        <tr class="bg-slate-800 text-white text-center font-display text-xs sm:text-sm">
+          <th rowspan="2" class="sticky left-0 z-20 bg-slate-900 text-left px-2 sm:px-2.5 py-2 min-w-[116px] sm:min-w-[165px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">
+            Alumno/a (${groupTitle})
+          </th>
+          ${dayHeadersHtml}
+          <th rowspan="2" class="px-1.5 py-1 bg-amber-600 text-white min-w-[96px] border-r border-amber-500 text-[10px] leading-tight">
+            Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
+          </th>
+          <th rowspan="2" class="sticky right-0 z-20 px-1.5 py-1 bg-emerald-700 text-white min-w-[78px] sm:min-w-[92px] border-l border-emerald-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
+            Total Mes<br><span class="text-[9px] font-sans font-normal text-emerald-100">(Sem + Mes)</span>
+          </th>
+          <th rowspan="2" class="px-1.5 py-1 bg-slate-800 text-slate-300 w-12 text-[10px]">Edit</th>
+        </tr>
+        <tr class="bg-slate-700 text-slate-100 text-[9px] font-semibold">
+          ${critSubHeadersHtml}
+        </tr>
+      `;
+
+      if (!g.students.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="14" class="py-8 text-center text-xs text-slate-500">
+              No hay alumnos en ${groupTitle}. Usa <strong>+ Añadir</strong> para agregar.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = g.students.map(st => {
+        const stats = getStudentStats(st);
+        const lvl = getLevelInfo(stats.weekTotal);
+        const days = cloneDaysMap(st.days);
+        const extra = Number(st.extraAdjust) || 0;
+
+        const dayCellsHtml = DAY_SLOTS.map(slot => {
+          const d = days[slot.key];
+          return `
+            <td class="p-1 border-r border-slate-100 text-center">
+              ${renderCriterionButton(st.id, slot.key, "trab", d.trab, "+10", "0", "bg-emerald-600", "bg-rose-600")}
+            </td>
+            <td class="p-1 border-r border-slate-200 text-center">
+              ${renderCompStepControls(st.id, slot.key, d.comp)}
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="sticky left-0 z-10 bg-white px-2 sm:px-2.5 py-1.5 border-r border-slate-200 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)]">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm shrink-0" title="${lvl.label} (${stats.weekTotal}p esta semana)">${lvl.emoji}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-800 truncate text-xs">${formatStudentName(st.name)}</div>
+                  <div class="text-[10px] font-semibold text-slate-500">Sem: ${stats.weekTotal}p</div>
+                </div>
+              </div>
+            </td>
+            ${dayCellsHtml}
+            <td class="p-1 border-r border-slate-200 text-center bg-amber-50/40">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="adjustExtra('${st.id}', -5)"
+                        class="habit-btn w-6 h-6 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[10px] cursor-pointer">−5</button>
+                <span class="font-display font-bold text-xs min-w-[24px] text-center ${extra > 0 ? "text-emerald-700" : extra < 0 ? "text-rose-700" : "text-slate-600"}">
+                  ${extra > 0 ? `+${extra}` : extra}
+                </span>
+                <button type="button" onclick="adjustExtra('${st.id}', 5)"
+                        class="habit-btn w-6 h-6 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[10px] cursor-pointer">+5</button>
+              </div>
+            </td>
+            <td class="sticky right-0 z-10 bg-emerald-50 px-2 py-1.5 text-center border-l border-emerald-200 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)]">
+              <span class="font-display font-bold text-sm text-emerald-900">${stats.monthlyPoints}p</span>
+            </td>
+            <td class="p-1 text-center">
+              <button type="button" onclick="openEditModal('${st.id}')" title="Editar nombre"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderMonthlyRanking() {
+      const g = getCurrentGroupData();
+      const podiumEl = document.getElementById("monthly-podium");
+      const tbody = document.getElementById("monthly-ranking-tbody");
+      if (!podiumEl || !tbody) return;
+
+      const rows = g.students.map(st => ({ st, stats: getStudentStats(st) }))
+        .sort((a, b) => b.stats.monthlyPoints - a.stats.monthlyPoints || a.st.name.localeCompare(b.st.name, "es"));
+
+      const top3 = rows.slice(0, 3);
+      const medals = ["🥇", "🥈", "🥉"];
+      podiumEl.innerHTML = top3.length
+        ? top3.map((item, idx) => `
+            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3.5 text-center ${idx === 0 ? "md:-translate-y-2 bg-white/15 border-amber-300/40" : ""}">
+              <div class="text-2xl mb-1">${medals[idx] || "🏅"}</div>
+              <div class="font-display font-bold text-sm truncate">${formatStudentName(item.st.name)}</div>
+              <div class="font-display text-xl font-bold text-amber-300 mt-0.5">${item.stats.monthlyPoints}p</div>
+            </div>
+          `).join("")
+        : `<div class="col-span-3 text-center text-xs text-emerald-100">Sin datos todavía</div>`;
+
+      tbody.innerHTML = rows.map((item, idx) => {
+        const lvl = getLevelInfo(item.stats.monthlyPoints);
+        const pct = Math.max(0, Math.min(100, Math.round((item.stats.monthlyPoints / 130) * 100)));
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800">${formatStudentName(item.st.name)}</td>
+            <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">
+              ${item.stats.trabPoints} / ${item.stats.compPoints}
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${lvl.badge}">
+                ${lvl.emoji} ${lvl.label}
+              </span>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+                <div class="progress-fill h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 text-right font-display font-bold text-emerald-700">${item.stats.monthlyPoints}p</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderGeneralRanking() {
+      const g = getCurrentGroupData();
+      const podiumEl = document.getElementById("general-podium");
+      const tbody = document.getElementById("general-ranking-tbody");
+      if (!podiumEl || !tbody) return;
+
+      const rows = g.students.map(st => ({ st, stats: getStudentStats(st) }))
+        .sort((a, b) => b.stats.generalPoints - a.stats.generalPoints || a.st.name.localeCompare(b.st.name, "es"));
+
+      const top3 = rows.slice(0, 3);
+      const medals = ["🥇", "🥈", "🥉"];
+      podiumEl.innerHTML = top3.length
+        ? top3.map((item, idx) => `
+            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3.5 text-center ${idx === 0 ? "md:-translate-y-2 bg-white/15 border-purple-300/40" : ""}">
+              <div class="text-2xl mb-1">${medals[idx] || "🏅"}</div>
+              <div class="font-display font-bold text-sm truncate">${formatStudentName(item.st.name)}</div>
+              <div class="font-display text-xl font-bold text-purple-200 mt-0.5">${item.stats.generalPoints}p</div>
+            </div>
+          `).join("")
+        : `<div class="col-span-3 text-center text-xs text-indigo-200">Sin datos todavía</div>`;
+
+      tbody.innerHTML = rows.map((item, idx) => {
+        const league = getLeagueInfo(item.stats.generalPoints);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800">${formatStudentName(item.st.name)}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${league.badge}">${league.label}</span>
+            </td>
+            <td class="py-2.5 px-3 text-center font-semibold text-slate-600">${item.stats.pastGeneralPoints}p</td>
+            <td class="py-2.5 px-3 text-center font-semibold text-emerald-700">${item.stats.monthlyPoints}p</td>
+            <td class="py-2.5 px-4 text-right font-display font-bold text-indigo-900">${item.stats.generalPoints}p</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderGroupLabels();
+      renderDailyTable();
+      renderMonthlyRanking();
+      renderGeneralRanking();
+    }
+
+    function openAddModal() {
+      const m = document.getElementById("add-modal");
+      if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+    }
+
+    function closeAddModal() {
+      const m = document.getElementById("add-modal");
+      if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+    }
+
+    function addStudentsByNames(namesList, sortAlpha) {
+      const g = getCurrentGroupData();
+      const cleaned = namesList.map(n => String(n || "").trim()).filter(Boolean);
+      if (!cleaned.length) return;
+      cleaned.forEach((name, i) => {
+        g.students.push(normalizeStudentRecord({ name }, g.students.length + i));
+      });
+      if (sortAlpha) {
+        g.students.sort((a, b) => a.name.localeCompare(b.name, "es"));
+      }
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
+      saveState();
+      renderAll();
+      showToast(`Añadidos ${cleaned.length} alumno(s)`);
+    }
+
+    function handleQuickAdd() {
+      const inp = document.getElementById("quick-name-input");
+      if (!inp || !inp.value.trim()) return;
+      addStudentsByNames([inp.value.trim()], false);
+      inp.value = "";
+    }
+
+    function handleBulkAdd() {
+      const ta = document.getElementById("bulk-names-textarea");
+      const chk = document.getElementById("sort-alpha-checkbox");
+      if (!ta) return;
+      const parts = ta.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      if (!parts.length) return;
+      addStudentsByNames(parts, Boolean(chk && chk.checked));
+      ta.value = "";
+      closeAddModal();
+    }
+
+    function openEditModal(studentId) {
+      const g = getCurrentGroupData();
+      const st = g.students.find(s => s.id === studentId);
+      if (!st) return;
+      const idEl = document.getElementById("edit-student-id");
+      const inpEl = document.getElementById("edit-student-input");
+      const m = document.getElementById("edit-modal");
+      if (idEl) idEl.value = st.id;
+      if (inpEl) inpEl.value = st.name;
+      if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+    }
+
+    function closeEditModal() {
+      const m = document.getElementById("edit-modal");
+      if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+    }
+
+    function saveEditStudent() {
+      const idEl = document.getElementById("edit-student-id");
+      const inpEl = document.getElementById("edit-student-input");
+      if (!idEl || !inpEl) return;
+      const nextName = inpEl.value.trim();
+      if (!nextName) return;
+      const g = getCurrentGroupData();
+      const st = g.students.find(s => s.id === idEl.value);
+      if (st) {
+        st.name = nextName;
+        saveState();
+        renderAll();
+      }
+      closeEditModal();
+    }
+
+    function openConfirmModal(title, desc, onConfirm) {
+      const t = document.getElementById("modal-title");
+      const d = document.getElementById("modal-desc");
+      const btn = document.getElementById("modal-confirm-btn");
+      const m = document.getElementById("confirm-modal");
+      if (t) t.textContent = title;
+      if (d) d.textContent = desc;
+      pendingConfirmAction = onConfirm;
+      if (btn) {
+        btn.onclick = () => {
+          const fn = pendingConfirmAction;
+          closeConfirmModal();
+          if (typeof fn === "function") fn();
+        };
+      }
+      if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      const m = document.getElementById("confirm-modal");
+      if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+    }
+
+    function confirmCloseMonth() {
+      openConfirmModal(
+        "Cerrar mes y empezar nuevo mes",
+        "Se sumará el total mensual actual al acumulado general y se pondrá a 0 el mes actual.",
+        () => {
+          const g = getCurrentGroupData();
+          g.students.forEach(st => {
+            const stats = getStudentStats(st);
+            st.pastGeneralPoints = (Number(st.pastGeneralPoints) || 0) + stats.monthlyPoints;
+            st.days = cloneDaysMap(null);
+            st.extraAdjust = 0;
+            g.monthlyAccum[st.id] = {
+              priorWeeksTotal: 0,
+              priorTrab: 0,
+              priorComp: 0,
+              weeksMap: {}
+            };
+          });
+          g.weeksHistory = {};
+          snapshotCurrentWeekToHistory(activeWeekStorageKey);
+          saveState();
+          renderAll();
+          showToast("Nuevo mes iniciado");
+        }
+      );
+    }
+
+    function confirmResetAll() {
+      openConfirmModal(
+        "Reiniciar todos los datos del grupo",
+        "Se borrarán puntuaciones, semanas y acumulados del grupo actual.",
+        () => {
+          const g = getCurrentGroupData();
+          g.students.forEach(st => {
+            st.days = cloneDaysMap(null);
+            st.extraAdjust = 0;
+            st.pastGeneralPoints = 0;
+            g.monthlyAccum[st.id] = {
+              priorWeeksTotal: 0,
+              priorTrab: 0,
+              priorComp: 0,
+              weeksMap: {}
+            };
+          });
+          g.weeksHistory = {};
+          snapshotCurrentWeekToHistory(activeWeekStorageKey);
+          saveState();
+          renderAll();
+          showToast("Datos reiniciados");
+        }
+      );
+    }
+
+    function exportCSV() {
+      const g = getCurrentGroupData();
+      const lines = ["Alumno,Total Semana,Total Mes,Total General"];
+      g.students.forEach(st => {
+        const stats = getStudentStats(st);
+        const safeName = `"${String(st.name || "").replace(/"/g, '""')}"`;
+        lines.push(`${safeName},${stats.weekTotal},${stats.monthlyPoints},${stats.generalPoints}`);
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `liga_pae_${appState.currentGroup}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV exportado");
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
     }
 
     function loadState() {
@@ -886,778 +1565,53 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.groups) {
+          if (parsed && typeof parsed === "object") {
             appState = Object.assign({}, appState, parsed);
-            window.__paeAppState = appState;
+            appState.currentGroup = parsed.currentGroup === "5e" ? "5e" : "6e";
+            appState.currentWeek = Number(parsed.currentWeek) || 1;
+            appState.groups = appState.groups || {};
+            ["5e", "6e"].forEach(k => {
+              const gp = (parsed.groups && parsed.groups[k]) || {};
+              appState.groups[k] = {
+                students: Array.isArray(gp.students) ? gp.students.map((s, i) => normalizeStudentRecord(s, i)).filter(s => s.name) : [],
+                weeksHistory: Object.assign({}, gp.weeksHistory || {}),
+                monthlyAccum: Object.assign({}, gp.monthlyAccum || {})
+              };
+            });
           }
         }
       } catch (e) {}
+
+      seedDefaultStudentsIfEmpty("5e");
+      seedDefaultStudentsIfEmpty("6e");
+
+      const blkInp = document.getElementById("block-label-input");
+      if (blkInp && appState.blockLabel) blkInp.value = appState.blockLabel;
+      const stLabel = document.getElementById("firebase-status-label");
+      if (stLabel) stLabel.textContent = "Listo (L–V)";
+
+      activeWeekStorageKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
+      updateSoundIcons();
+      applyLogoToUI();
     }
 
-    function unlockMobileAudioOnGesture() {}
-    function updatePrivacyButton() {}
-    function updateSoundIcon() {}
-    function toggleSound() { appState.soundEnabled = !appState.soundEnabled; saveState(); }
-    function togglePrivacyMode() { appState.privacyMode = !appState.privacyMode; saveState(); renderAll(); }
-    function cycleSessionCriterion(studentId, sessionKey, field) {
-      const s = getCurrentGroup().students.find(x => x.id === studentId);
-      if (!s) return;
-      s.sessions = s.sessions || createEmptySessions();
-      s.sessions[sessionKey] = s.sessions[sessionKey] || { trab: 0, compPts: 0 };
-      const cur = Number(s.sessions[sessionKey][field]) || 0;
-      s.sessions[sessionKey][field] = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
-      saveState();
-      renderAll();
-    }
-    function changeSessionComp(studentId, sessionKey, delta) {
-      const s = getCurrentGroup().students.find(x => x.id === studentId);
-      if (!s) return;
-      s.sessions = s.sessions || createEmptySessions();
-      s.sessions[sessionKey] = s.sessions[sessionKey] || { trab: 0, compPts: 0 };
-      s.sessions[sessionKey].compPts = (Number(s.sessions[sessionKey].compPts) || 0) + Number(delta);
-      saveState();
-      renderAll();
-    }
-    function changeExtraAdjust(studentId, delta) {
-      const s = getCurrentGroup().students.find(x => x.id === studentId);
-      if (!s) return;
-      s.extraAdjust = (Number(s.extraAdjust) || 0) + Number(delta);
-      saveState();
-      renderAll();
-    }
-
-    // =========================================================================
-    // LOGO PNG REAL (CABEÇAL I PANTALLA D'INICI DEL MÒBIL) + CANVI DE PESTANYA
-    // =========================================================================
-    function generateDefaultPaePngIcon() {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 192;
-        canvas.height = 192;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return '';
-
-        const grad = ctx.createLinearGradient(0, 0, 192, 192);
-        grad.addColorStop(0, '#059669');
-        grad.addColorStop(1, '#0d9488');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 192, 192);
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(96, 96, 78, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 54px "Fredoka", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('PAE', 96, 86);
-
-        ctx.fillStyle = '#fef08a';
-        ctx.font = 'bold 20px "Inter", sans-serif';
-        ctx.fillText('5è · 6è', 96, 134);
-
-        return canvas.toDataURL('image/png');
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function applyMobileIcons(srcUrl) {
-      const finalUrl = srcUrl || generateDefaultPaePngIcon();
-      if (!finalUrl) return;
-      const appleIcon = document.getElementById('mobile-apple-icon');
-      const favIcon = document.getElementById('mobile-favicon-icon');
-      if (appleIcon) appleIcon.href = finalUrl;
-      if (favIcon) favIcon.href = finalUrl;
-    }
-
-    function renderLogo() {
-      const container = document.getElementById('app-logo-container');
-      const img = document.getElementById('app-logo-img');
-      const icon = document.getElementById('app-logo-icon');
-      applyMobileIcons(appState.logoDataUrl || '');
-      if (!container || !img || !icon) return;
-
-      if (appState.logoDataUrl) {
-        img.src = appState.logoDataUrl;
-        img.classList.remove('hidden');
-        icon.classList.add('hidden');
-        container.classList.remove('bg-gradient-to-br', 'from-emerald-600', 'to-teal-600', 'text-white');
-        container.classList.add('bg-white');
-      } else {
-        img.src = '';
-        img.classList.add('hidden');
-        icon.classList.remove('hidden');
-        container.classList.remove('bg-white');
-        container.classList.add('bg-gradient-to-br', 'from-emerald-600', 'to-teal-600', 'text-white');
-      }
-    }
-
-    function openLogoModal() {
-      const urlInput = document.getElementById('logo-url-input');
-      if (urlInput) {
-        urlInput.value = (appState.logoDataUrl && appState.logoDataUrl.startsWith('http')) ? appState.logoDataUrl : '';
-      }
-      const modal = document.getElementById('logo-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeLogoModal() {
-      const modal = document.getElementById('logo-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function handleLogoUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const tempImg = new Image();
-        tempImg.onload = function () {
-          const canvas = document.createElement('canvas');
-          const size = 192;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const minSide = Math.min(tempImg.width, tempImg.height);
-          const sx = (tempImg.width - minSide) / 2;
-          const sy = (tempImg.height - minSide) / 2;
-          ctx.drawImage(tempImg, sx, sy, minSide, minSide, 0, 0, size, size);
-
-          appState.logoDataUrl = canvas.toDataURL('image/png');
-          renderLogo();
-          saveState();
-          closeLogoModal();
-          showToast('Foto del logo actualizada', 'positive');
-        };
-        tempImg.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-      event.target.value = '';
-    }
-
-    function saveLogoUrl() {
-      const url = document.getElementById('logo-url-input').value.trim();
-      if (!url) {
-        showToast('Pega un enlace válido o sube una foto', 'negative');
-        return;
-      }
-      appState.logoDataUrl = url;
-      renderLogo();
-      saveState();
-      closeLogoModal();
-      showToast('Logo actualizado con enlace', 'positive');
-    }
-
-    function resetAppLogo() {
-      appState.logoDataUrl = '';
-      renderLogo();
-      saveState();
-      closeLogoModal();
-      showToast('Logo restaurado', 'info');
-    }
-
-    function switchTab(tab) {
-      appState.currentTab = ['daily', 'monthly', 'general'].includes(tab) ? tab : 'daily';
-      ['daily', 'monthly', 'general'].forEach(t => {
-        const viewEl = document.getElementById(`view-${t}`);
-        const tabEl = document.getElementById(`tab-${t}`);
-        if (viewEl) {
-          if (t === appState.currentTab) viewEl.classList.remove('hidden');
-          else viewEl.classList.add('hidden');
-        }
-        if (tabEl) {
-          if (t === appState.currentTab) {
-            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-600 text-white shadow-2xs';
-          } else {
-            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80';
-          }
-        }
-      });
-      saveState();
-      renderAll();
-    }
-
-    // =========================================================================
-    // RENDERIZADO COMPACTO DE TABLAS Y PODIOS
-    // =========================================================================
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    function renderSessionSubheaders(weekFilter) {
-      const row = document.getElementById('session-subheaders-row');
-      if (!row) return;
-      row.innerHTML = '';
-
-      PAE_SESSIONS.forEach(s => {
-        const hidden = (weekFilter !== 'all' && String(s.week) !== String(weekFilter)) ? 'hidden' : '';
-
-        const thTrab = document.createElement('th');
-        thTrab.setAttribute('data-session-col', s.key);
-        thTrab.className = `py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[52px] min-w-[52px] max-w-[52px] ${hidden}`;
-        thTrab.innerHTML = `<div class="text-[9px] font-bold text-emerald-200">Trab.</div>`;
-        row.appendChild(thTrab);
-
-        const thComp = document.createElement('th');
-        thComp.setAttribute('data-session-col', s.key);
-        thComp.className = `py-1 px-0.5 border-r border-slate-600 bg-slate-700/95 leading-tight w-[72px] min-w-[72px] max-w-[72px] ${hidden}`;
-        thComp.innerHTML = `<div class="text-[9px] font-bold text-sky-200">Comp.</div>`;
-        row.appendChild(thComp);
-      });
-    }
-
-    function getTrabajarStyle(val) {
-      if (val === 1) {
-        return 'bg-emerald-600 text-white border-emerald-700 shadow-2xs';
-      }
-      if (val === -1) {
-        return 'bg-rose-600 text-white border-rose-700 shadow-2xs';
-      }
-      return 'bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border-emerald-300';
-    }
-
-    function renderAll() {
-      renderDailyTable();
-      renderMonthlyView();
-      renderGeneralView();
-    }
-
-    function renderDailyTable() {
-      const weekFilter = document.getElementById('week-filter').value;
-
-      document.querySelectorAll('[data-week-col]').forEach(th => {
-        const w = th.getAttribute('data-week-col');
-        if (weekFilter === 'all' || weekFilter === w) th.classList.remove('hidden');
-        else th.classList.add('hidden');
-      });
-
-      renderSessionSubheaders(weekFilter);
-
-      const grp = getCurrentGroup();
-      const tbody = document.getElementById('daily-tbody');
-      tbody.innerHTML = '';
-
-      grp.students.forEach((student, idx) => {
-        const m = getStudentMetrics(student);
-        const lvl = getMonthlyLevel(m.monthlyPoints);
-        const displayName = formatDisplayName(student.name);
-
-        const tr = document.createElement('tr');
-        tr.className = m.goalMet
-          ? 'bg-emerald-50/45 hover:bg-emerald-100/45 transition-colors'
-          : 'hover:bg-slate-50/80 transition-colors';
-
-        let sessionCellsHtml = '';
-        PAE_SESSIONS.forEach(s => {
-          const hiddenCls = (weekFilter === 'all' || weekFilter === String(s.week)) ? '' : 'hidden';
-          const cell = (student.sessions && student.sessions[s.key]) || { trab: 0, compPts: 0 };
-
-          const trabVal = cell.trab || 0;
-          const trabStyle = getTrabajarStyle(trabVal);
-          const trabText = trabVal === 1 ? '+10' : (trabVal === -1 ? '−10' : '0');
-
-          const compPts = Number(cell.compPts) || 0;
-          const compLabel = compPts > 0 ? `+${compPts}` : `${compPts}`;
-
-          sessionCellsHtml += `
-            <td class="py-1 px-0.5 text-center border-r border-slate-100 bg-emerald-50/20 w-[52px] min-w-[52px] ${hiddenCls}">
-              <button onclick="cycleSessionCriterion('${student.id}', '${s.key}', 'trab', this)"
-                      title="${s.shortHeader} · Trab. (Trabajar): 1 toque = +10, 2 toques = −10, 3 toques = 0"
-                      class="habit-btn w-11 h-7 rounded-md border font-display font-bold text-[10px] leading-none inline-flex items-center justify-center cursor-pointer ${trabStyle}">
-                ${trabText}
-              </button>
-            </td>
-            <td class="py-1 px-0.5 text-center border-r border-slate-200/80 bg-sky-50/20 w-[72px] min-w-[72px] ${hiddenCls}">
-              <div class="inline-flex items-center justify-center gap-0.5 bg-white/90 border border-sky-200 rounded-md px-0.5 py-0.5"
-                   title="${s.shortHeader} · Comp. (Comportamiento: −5 / +5)">
-                <button onclick="changeSessionComp('${student.id}', '${s.key}', -5, this)"
-                        title="${s.shortHeader} · Comp. −5"
-                        class="habit-btn w-4 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-display font-bold text-[9px] leading-none flex items-center justify-center cursor-pointer">
-                  −5
-                </button>
-                <span class="min-w-[20px] font-display font-bold text-[11px] text-sky-950 leading-none">
-                  ${compLabel}
-                </span>
-                <button onclick="changeSessionComp('${student.id}', '${s.key}', 5, this)"
-                        title="${s.shortHeader} · Comp. +5"
-                        class="habit-btn w-4 h-5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-display font-bold text-[9px] leading-none flex items-center justify-center cursor-pointer">
-                  +5
-                </button>
-              </div>
-            </td>
-          `;
-        });
-
-        tr.innerHTML = `
-          <td class="sticky left-0 z-10 bg-white/95 px-2 py-1.5 font-bold text-slate-800 border-r border-slate-200 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.08)]">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1 flex-wrap leading-tight">
-                <span class="text-[10px] font-extrabold text-slate-400">${idx + 1}.</span>
-                <span class="text-xs">${escapeHtml(displayName)}</span>
-                ${m.goalMet ? '<span class="text-[9px] px-1 py-0.2 rounded-full bg-emerald-500 text-white font-bold">Obj</span>' : ''}
-              </div>
-              <span title="${lvl.label}" class="inline-flex items-center justify-center w-5 h-5 rounded-lg border text-xs shrink-0 ${lvl.badge}">
-                ${lvl.emoji}
-              </span>
-            </div>
-          </td>
-          ${sessionCellsHtml}
-          <td class="py-1.5 px-1 text-center bg-amber-50/40 border-r border-amber-200">
-            <div class="inline-flex items-center justify-center gap-0.5">
-              <button onclick="changeExtraAdjust('${student.id}', -5, this)" title="Restar 5 a Extra / Racha"
-                      class="habit-btn w-5 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
-                −5
-              </button>
-              <span class="min-w-[2.1rem] px-1 py-0.5 rounded-md font-display font-extrabold text-[11px] bg-white text-amber-900 border border-amber-200">
-                ${m.extraAdjust >= 0 ? '+' + m.extraAdjust : m.extraAdjust}
-              </span>
-              <button onclick="changeExtraAdjust('${student.id}', 5, this)" title="Sumar 5 a Extra / Racha"
-                      class="habit-btn w-5 h-5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border border-emerald-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
-                +5
-              </button>
-            </div>
-          </td>
-          <td class="sticky right-0 z-10 py-1.5 px-1 text-center bg-emerald-50/95 border-l border-emerald-300 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)]">
-            <span class="inline-block min-w-[2.6rem] px-1.5 py-0.5 rounded-lg font-display font-extrabold text-[11px] border ${m.goalMet ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-emerald-950 border-emerald-300'}">
-              ${m.monthlyPoints}p
-            </span>
-          </td>
-          <td class="py-1.5 px-1 text-center">
-            <div class="inline-flex items-center gap-0.5">
-              <button onclick="openEditModal('${student.id}')" title="Editar nombre"
-                      class="p-1 rounded text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
-                <i class="fa-solid fa-pen text-[10px]"></i>
-              </button>
-              <button onclick="confirmDeleteStudent('${student.id}')" title="Eliminar alumno"
-                      class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
-                <i class="fa-solid fa-trash-can text-[10px]"></i>
-              </button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderMonthlyView() {
-      const grp = getCurrentGroup();
-      const ranked = grp.students
-        .map(s => ({ student: s, m: getStudentMetrics(s) }))
-        .sort((a, b) => b.m.monthlyPoints - a.m.monthlyPoints || b.m.generalPoints - a.m.generalPoints || a.student.name.localeCompare(b.student.name, 'es'));
-
-      const podiumEl = document.getElementById('monthly-podium');
-      podiumEl.innerHTML = '';
-      const slots = [
-        { idx: 1, medal: '🥈', title: '2.º Puesto', order: 'order-2 md:order-1', h: 'md:min-h-[145px]', cls: 'bg-white/10 border-slate-300/40' },
-        { idx: 0, medal: '🥇', title: '1.er Puesto', order: 'order-1 md:order-2', h: 'md:min-h-[175px]', cls: 'bg-amber-400/20 border-amber-400 ring-2 ring-amber-400/40' },
-        { idx: 2, medal: '🥉', title: '3.er Puesto', order: 'order-3 md:order-3', h: 'md:min-h-[135px]', cls: 'bg-white/10 border-orange-400/40' }
-      ];
-
-      slots.forEach(slot => {
-        const item = ranked[slot.idx];
-        const card = document.createElement('div');
-        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-3.5 flex flex-col items-center justify-between text-center`;
-        if (item && item.m.monthlyPoints > 0) {
-          const lvl = getMonthlyLevel(item.m.monthlyPoints);
-          card.innerHTML = `
-            <div>
-              <div class="text-3xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase">${slot.title}</span>
-            </div>
-            <div class="my-1.5">
-              <div class="font-display text-lg font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
-              <div class="text-[11px] text-emerald-100">${lvl.emoji} ${lvl.label}</div>
-            </div>
-            <div class="font-display text-xl font-extrabold text-amber-300">${item.m.monthlyPoints} <span class="text-xs font-sans text-emerald-100">p</span></div>
-          `;
-        } else {
-          card.innerHTML = `
-            <div class="opacity-60">
-              <div class="text-2xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">${slot.title}</span>
-            </div>
-            <div class="my-2 text-xs text-emerald-100 opacity-70">Puesto disponible</div>
-            <div class="font-display text-sm font-bold text-emerald-100 opacity-60">0 p</div>
-          `;
-        }
-        podiumEl.appendChild(card);
-      });
-
-      const tbody = document.getElementById('monthly-ranking-tbody');
-      tbody.innerHTML = '';
-      ranked.forEach((item, index) => {
-        const rank = index + 1;
-        const { student, m } = item;
-        const lvl = getMonthlyLevel(m.monthlyPoints);
-        const pctMax = Math.min(100, Math.round((m.monthlyPoints / MONTHLY_MAX) * 100));
-        const pctGoal = Math.min(100, Math.round((m.monthlyPoints / MONTHLY_GOAL) * 100));
-
-        let badge = `<span class="font-display font-bold text-slate-500">${rank}.º</span>`;
-        if (m.monthlyPoints > 0) {
-          if (rank === 1) badge = '<span class="text-lg">🥇</span>';
-          else if (rank === 2) badge = '<span class="text-lg">🥈</span>';
-          else if (rank === 3) badge = '<span class="text-lg">🥉</span>';
-        }
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition-colors';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 text-center">${badge}</td>
-          <td class="py-2.5 px-3 font-bold text-slate-800">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span>${escapeHtml(formatDisplayName(student.name))}</span>
-              ${m.goalMet ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold">🎯 Meta</span>' : ''}
-            </div>
-          </td>
-          <td class="py-2.5 px-3 text-center text-xs font-bold">
-            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Trab.:${m.posTrab}/10</span>
-            <span class="px-1.5 py-0.5 rounded ml-1 bg-sky-100 text-sky-800">Comp.:${m.compTotal >= 0 ? '+' + m.compTotal : m.compTotal}p</span>
-          </td>
-          <td class="py-2.5 px-3">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${lvl.badge}">
-              ${lvl.emoji} ${lvl.label}
-            </span>
-          </td>
-          <td class="py-2.5 px-3">
-            <div class="flex items-center gap-2">
-              <div class="relative flex-1 h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                <div class="h-full progress-fill ${lvl.bar}" style="width: ${pctMax}%"></div>
-              </div>
-              <span class="text-xs font-bold text-slate-600 w-10 text-right">${pctGoal}%</span>
-            </div>
-          </td>
-          <td class="py-2.5 px-4 text-right">
-            <span class="font-display font-extrabold text-base ${m.goalMet ? 'text-emerald-600' : 'text-slate-800'}">${m.monthlyPoints}</span>
-            <span class="text-xs text-slate-400 font-semibold">/ ${MONTHLY_MAX} p</span>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderGeneralView() {
-      const grp = getCurrentGroup();
-      const ranked = grp.students
-        .map(s => ({ student: s, m: getStudentMetrics(s) }))
-        .sort((a, b) => b.m.generalPoints - a.m.generalPoints || b.m.monthlyPoints - a.m.monthlyPoints || a.student.name.localeCompare(b.student.name, 'es'));
-
-      const podiumEl = document.getElementById('general-podium');
-      podiumEl.innerHTML = '';
-      const slots = [
-        { idx: 1, medal: '🥈', title: '2.º General', order: 'order-2 md:order-1', h: 'md:min-h-[145px]', cls: 'bg-white/10 border-slate-300/40' },
-        { idx: 0, medal: '👑', title: '1.º General', order: 'order-1 md:order-2', h: 'md:min-h-[175px]', cls: 'bg-purple-400/20 border-purple-400 ring-2 ring-purple-400/50' },
-        { idx: 2, medal: '🥉', title: '3.er General', order: 'order-3 md:order-3', h: 'md:min-h-[135px]', cls: 'bg-white/10 border-orange-400/40' }
-      ];
-
-      slots.forEach(slot => {
-        const item = ranked[slot.idx];
-        const card = document.createElement('div');
-        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-3.5 flex flex-col items-center justify-between text-center`;
-        if (item && item.m.generalPoints > 0) {
-          const league = getGeneralLeague(item.m.generalPoints);
-          card.innerHTML = `
-            <div>
-              <div class="text-3xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase">${slot.title}</span>
-            </div>
-            <div class="my-1.5">
-              <div class="font-display text-lg font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
-              <div class="text-[11px] text-purple-200">${league.emoji} ${league.label}</div>
-            </div>
-            <div class="font-display text-xl font-extrabold text-amber-300">${item.m.generalPoints} <span class="text-xs font-sans text-purple-200">p</span></div>
-          `;
-        } else {
-          card.innerHTML = `
-            <div class="opacity-60">
-              <div class="text-2xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">${slot.title}</span>
-            </div>
-            <div class="my-2 text-xs text-purple-200 opacity-70">Puesto disponible</div>
-            <div class="font-display text-sm font-bold text-purple-200 opacity-60">0 p</div>
-          `;
-        }
-        podiumEl.appendChild(card);
-      });
-
-      const tbody = document.getElementById('general-ranking-tbody');
-      tbody.innerHTML = '';
-      ranked.forEach((item, index) => {
-        const rank = index + 1;
-        const { student, m } = item;
-        const league = getGeneralLeague(m.generalPoints);
-
-        let badge = `<span class="font-display font-bold text-slate-500">${rank}.º</span>`;
-        if (m.generalPoints > 0) {
-          if (rank === 1) badge = '<span class="text-lg">👑</span>';
-          else if (rank === 2) badge = '<span class="text-lg">🥈</span>';
-          else if (rank === 3) badge = '<span class="text-lg">🥉</span>';
-        }
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition-colors';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 text-center">${badge}</td>
-          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(student.name))}</td>
-          <td class="py-2.5 px-3">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${league.badge}">
-              ${league.emoji} ${league.label}
-            </span>
-          </td>
-          <td class="py-2.5 px-3 text-center font-semibold text-slate-500">${student.pastGeneralPoints || 0} p</td>
-          <td class="py-2.5 px-3 text-center font-semibold text-emerald-600">+${m.monthlyPoints} p</td>
-          <td class="py-2.5 px-4 text-right">
-            <span class="font-display font-extrabold text-base text-purple-700">${m.generalPoints}</span>
-            <span class="text-xs text-slate-400 font-semibold">p</span>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    // =========================================================================
-    // MODALES, GESTIÓN DE ALUMNOS Y EXPORTACIÓN CSV
-    // =========================================================================
-    let confirmCallback = null;
-    function openConfirmModal({ title, desc, confirmText, confirmCls, onConfirm }) {
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-desc').textContent = desc;
-      const btn = document.getElementById('modal-confirm-btn');
-      btn.textContent = confirmText;
-      btn.className = `px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-2xs cursor-pointer ${confirmCls}`;
-      confirmCallback = onConfirm;
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      confirmCallback = null;
-    }
-
-    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
-      if (confirmCallback) confirmCallback();
-      closeConfirmModal();
-    });
-
-    function confirmCloseMonth() {
-      const grp = getCurrentGroup();
-      openConfirmModal({
-        title: `¿Cerrar mes en ${getGroupNameLabel()}?`,
-        desc: 'Los puntos del mes se sumarán a la Clasificación General y las casillas de las 5 semanas volverán a 0.',
-        confirmText: 'Sí, nuevo mes',
-        confirmCls: 'bg-amber-500 hover:bg-amber-600',
-        onConfirm: () => {
-          grp.students.forEach(s => {
-            const m = getStudentMetrics(s);
-            s.pastGeneralPoints = m.generalPoints;
-            s.sessions = createEmptySessions();
-            s.compAdjust = 0;
-            s.extraAdjust = 0;
-            s.manualAdjust = 0;
-          });
-          saveState();
-          renderAll();
-          showToast(`Nuevo mes iniciado en ${getGroupNameLabel()}`, 'positive');
-        }
-      });
-    }
-
-    function confirmResetAll() {
-      const grp = getCurrentGroup();
-      openConfirmModal({
-        title: `¿Reiniciar todo en ${getGroupNameLabel()}?`,
-        desc: 'Se pondrán a 0 los puntos del mes y los acumulados generales de este grupo.',
-        confirmText: 'Sí, poner a 0',
-        confirmCls: 'bg-rose-600 hover:bg-rose-700',
-        onConfirm: () => {
-          grp.students.forEach(s => {
-            s.pastGeneralPoints = 0;
-            s.sessions = createEmptySessions();
-            s.compAdjust = 0;
-            s.extraAdjust = 0;
-            s.manualAdjust = 0;
-          });
-          saveState();
-          renderAll();
-          showToast(`Marcadores reiniciados a 0 en ${getGroupNameLabel()}`, 'info');
-        }
-      });
-    }
-
-    function openAddModal() {
-      document.getElementById('bulk-names-textarea').value = '';
-      const modal = document.getElementById('add-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => document.getElementById('bulk-names-textarea').focus(), 50);
-    }
-
-    function closeAddModal() {
-      const modal = document.getElementById('add-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function handleBulkAdd() {
-      const grp = getCurrentGroup();
-      const raw = document.getElementById('bulk-names-textarea').value;
-      const sortAlpha = document.getElementById('sort-alpha-checkbox').checked;
-      const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
-      if (!names.length) {
-        showToast('Escribe al menos un nombre', 'negative');
-        return;
-      }
-      names.forEach((n, i) => grp.students.push(createStudent(n, i)));
-      if (sortAlpha) {
-        grp.students.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
-      }
-      saveState();
-      renderAll();
-      closeAddModal();
-      showToast(`Añadido(s) ${names.length} alumno(s) a ${getGroupNameLabel()}`, 'positive');
-    }
-
-    function handleQuickAdd() {
-      const grp = getCurrentGroup();
-      const input = document.getElementById('quick-name-input');
-      const name = input.value.trim();
-      if (!name) return;
-      grp.students.push(createStudent(name));
-      input.value = '';
-      saveState();
-      renderAll();
-      showToast(`${name} añadido a ${getGroupNameLabel()}`, 'positive');
-    }
-
-    function openEditModal(id) {
-      const grp = getCurrentGroup();
-      const s = grp.students.find(x => x.id === id);
-      if (!s) return;
-      document.getElementById('edit-student-id').value = id;
-      document.getElementById('edit-student-input').value = s.name;
-      const modal = document.getElementById('edit-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => document.getElementById('edit-student-input').focus(), 50);
-    }
-
-    function closeEditModal() {
-      const modal = document.getElementById('edit-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveEditStudent() {
-      const grp = getCurrentGroup();
-      const id = document.getElementById('edit-student-id').value;
-      const newName = document.getElementById('edit-student-input').value.trim();
-      if (!newName) return;
-      const s = grp.students.find(x => x.id === id);
-      if (s) {
-        s.name = newName;
-        saveState();
-        renderAll();
-        showToast('Nombre actualizado', 'info');
-      }
-      closeEditModal();
-    }
-
-    function confirmDeleteStudent(id) {
-      const grp = getCurrentGroup();
-      const s = grp.students.find(x => x.id === id);
-      if (!s) return;
-      openConfirmModal({
-        title: `¿Eliminar a ${s.name}?`,
-        desc: 'Se eliminará este alumno y sus puntos de este grupo.',
-        confirmText: 'Eliminar',
-        confirmCls: 'bg-rose-600 hover:bg-rose-700',
-        onConfirm: () => {
-          grp.students = grp.students.filter(x => x.id !== id);
-          saveState();
-          renderAll();
-          showToast(`${s.name} eliminado`, 'info');
-        }
-      });
-    }
-
-    function exportCSV() {
-      const grp = getCurrentGroup();
-      let csv = '\uFEFF';
-      csv += 'Grupo;Bloque;Alumno/a;Trabajar;Comportamiento;Extra / Racha;Total Mes;Total General\n';
-      grp.students.forEach(s => {
-        const m = getStudentMetrics(s);
-        csv += [
-          `"${getGroupNameLabel()}"`,
-          `"${grp.blockLabel.replace(/"/g, '""')}"`,
-          `"${s.name.replace(/"/g, '""')}"`,
-          m.trabPoints,
-          m.compTotal,
-          m.extraAdjust,
-          m.monthlyPoints,
-          m.generalPoints
-        ].join(';') + '\n';
-      });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `liga_${appState.activeGroup}e_pae.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('CSV descargado', 'positive');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const cls = type === 'positive'
-        ? 'bg-emerald-600 text-white'
-        : (type === 'negative' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white');
-      toast.className = `${cls} px-3.5 py-2 rounded-xl shadow-lg text-xs font-bold animate-pop pointer-events-auto`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2400);
-    }
-
-    // =========================================================================
-    // INICIALIZACIÓN
-    // =========================================================================
-    window.onload = function () {
-      document.addEventListener('pointerdown', unlockMobileAudioOnGesture, { passive: true });
-      document.addEventListener('touchstart', unlockMobileAudioOnGesture, { passive: true });
-      document.addEventListener('click', unlockMobileAudioOnGesture, { passive: true });
+    window.addEventListener("DOMContentLoaded", () => {
       loadState();
-      const blockInput = document.getElementById('block-label-input');
-      if (blockInput) {
-        blockInput.addEventListener('change', (e) => {
-          getCurrentGroup().blockLabel = e.target.value.trim() || `Diciembre · ${getGroupNameLabel()}`;
+      renderAll();
+
+      const blkInp = document.getElementById("block-label-input");
+      if (blkInp) {
+        blkInp.addEventListener("change", () => {
+          snapshotCurrentWeekToHistory(activeWeekStorageKey);
+          appState.blockLabel = blkInp.value;
+          const nextKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+          loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange, nextKey);
           saveState();
+          renderAll();
         });
       }
-      syncGroupUI();
-      renderLogo();
-      updatePrivacyButton();
-      updateSoundIcon();
-      switchTab(appState.currentTab || 'daily');
-    };
+    });
   </script>
 </body>
 </html>
