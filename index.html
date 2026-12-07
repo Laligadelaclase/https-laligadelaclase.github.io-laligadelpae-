@@ -63,8 +63,8 @@
         <!-- Marca, Selector de Grupo (5è / 6è) y Semana Editable -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
-            <button type="button" onclick="openLogoModal()" id="app-logo-container"
+            <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="safeRun(() => handleLogoUpload(event))" />
+            <button type="button" onclick="safeRun(() => openLogoModal())" id="app-logo-container"
                     title="Haz clic para poner o cambiar la foto del logo"
                     class="group relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center text-base sm:text-lg shadow-xs shrink-0 overflow-hidden border border-slate-200/80 hover:ring-2 hover:ring-emerald-400 transition cursor-pointer">
               <img id="app-logo-img" src="" alt="Logo Liga PAE" class="hidden w-full h-full object-cover" />
@@ -80,11 +80,11 @@
                   Liga PAE
                 </h1>
                 <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-                  <button type="button" id="btn-group-5e" onclick="switchGroup('5e')"
+                  <button type="button" id="btn-group-5e" onclick="safeRun(() => switchGroup('5e'))"
                           class="px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
                     PAE 5è
                   </button>
-                  <button type="button" id="btn-group-6e" onclick="switchGroup('6e')"
+                  <button type="button" id="btn-group-6e" onclick="safeRun(() => switchGroup('6e'))"
                           class="px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer bg-emerald-600 text-white shadow-2xs">
                     PAE 6è
                   </button>
@@ -99,7 +99,7 @@
             </div>
           </div>
 
-          <button type="button" onclick="toggleSound()" id="btn-sound-mobile" title="Activar o silenciar sonidos"
+          <button type="button" onclick="safeRun(() => toggleSound())" id="btn-sound-mobile" title="Activar o silenciar sonidos"
                   class="lg:hidden p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer">
             <i id="sound-icon-mobile" class="fa-solid fa-volume-high text-xs"></i>
           </button>
@@ -107,26 +107,26 @@
 
         <!-- Utilidades -->
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="openCalendarModal()"
+          <button type="button" onclick="safeRun(() => openCalendarModal())"
                   class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-calendar-days"></i>
             <span>Calendario (L–V)</span>
           </button>
 
-          <button type="button" onclick="togglePrivacyMode()" id="btn-privacy"
+          <button type="button" onclick="safeRun(() => togglePrivacyMode())" id="btn-privacy"
                   title="Mostrar solo las 2 primeras letras de cada nombre"
                   class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-user-secret text-slate-500"></i>
             <span id="privacy-btn-text">Nombres / Iniciales</span>
           </button>
 
-          <button type="button" onclick="openAddModal()"
+          <button type="button" onclick="safeRun(() => openAddModal())"
                   class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-user-plus"></i>
             <span>Añadir alumnos</span>
           </button>
 
-          <button type="button" onclick="toggleSound()" id="btn-sound" title="Activar o silenciar sonidos"
+          <button type="button" onclick="safeRun(() => toggleSound())" id="btn-sound" title="Activar o silenciar sonidos"
                   class="hidden lg:inline-flex p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition cursor-pointer">
             <i id="sound-icon" class="fa-solid fa-volume-high text-xs"></i>
           </button>
@@ -135,19 +135,19 @@
 
       <!-- Pestañas de Navegación -->
       <nav aria-label="Vistas de la Liga PAE" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 mt-2.5">
-        <button type="button" id="tab-daily" onclick="switchTab('daily')"
+        <button type="button" id="tab-daily" onclick="safeRun(() => switchTab('daily'))"
                 class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-600 text-white shadow-2xs">
           <i class="fa-solid fa-table-cells"></i>
           <span>Registro Semanal</span>
         </button>
 
-        <button type="button" id="tab-monthly" onclick="switchTab('monthly')"
+        <button type="button" id="tab-monthly" onclick="safeRun(() => switchTab('monthly'))"
                 class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
           <i class="fa-solid fa-trophy text-amber-500"></i>
           <span>Clasificación Mes</span>
         </button>
 
-        <button type="button" id="tab-general" onclick="switchTab('general')"
+        <button type="button" id="tab-general" onclick="safeRun(() => switchTab('general'))"
                 class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
           <i class="fa-solid fa-crown text-purple-600"></i>
           <span>Clasificación General</span>
@@ -178,13 +178,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="openCalendarModal()"
+          <button type="button" onclick="safeRun(() => openCalendarModal())"
                   class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-regular fa-calendar-check text-emerald-600"></i>
             <span>Elegir semana</span>
           </button>
 
-          <button type="button" onclick="confirmCloseMonth()"
+          <button type="button" onclick="safeRun(() => confirmCloseMonth())"
                   class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>Nuevo mes / Cerrar mes</span>
@@ -203,15 +203,15 @@
         <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 w-full sm:w-auto">
             <input type="text" id="quick-name-input" placeholder="Añadir alumno nuevo..."
-                   onkeypress="if(event.key === 'Enter') handleQuickAdd()"
+                   onkeypress="if(event.key === 'Enter') safeRun(() => handleQuickAdd())"
                    class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white flex-1 sm:w-48" />
-            <button type="button" onclick="handleQuickAdd()"
+            <button type="button" onclick="safeRun(() => handleQuickAdd())"
                     class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer">
               + Añadir
             </button>
           </div>
 
-          <button type="button" onclick="exportCSV()"
+          <button type="button" onclick="safeRun(() => exportCSV())"
                   class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar Excel (CSV)</span>
@@ -263,19 +263,19 @@
     <!-- VISTA 2: CLASIFICACIÓN DEL MES -->
     <section id="view-monthly" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="switchTab('daily')"
+        <button type="button" onclick="safeRun(() => switchTab('daily'))"
                 class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-arrow-left text-emerald-600"></i>
           <span>Volver al Registro Semanal</span>
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="exportCSV()"
+          <button type="button" onclick="safeRun(() => exportCSV())"
                   class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar CSV</span>
           </button>
-          <button type="button" onclick="confirmCloseMonth()"
+          <button type="button" onclick="safeRun(() => confirmCloseMonth())"
                   class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>Nuevo mes / Cerrar mes</span>
@@ -319,19 +319,19 @@
     <!-- VISTA 3: CLASIFICACIÓN GENERAL ACUMULADA -->
     <section id="view-general" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="switchTab('daily')"
+        <button type="button" onclick="safeRun(() => switchTab('daily'))"
                 class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-arrow-left text-emerald-600"></i>
           <span>Volver al Registro Semanal</span>
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="exportCSV()"
+          <button type="button" onclick="safeRun(() => exportCSV())"
                   class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar Histórico CSV</span>
           </button>
-          <button type="button" onclick="confirmResetAll()"
+          <button type="button" onclick="safeRun(() => confirmResetAll())"
                   class="px-3.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-rotate-left"></i>
             <span>Reiniciar Todo</span>
@@ -400,7 +400,7 @@
         </div>
       </div>
       <div class="flex justify-end gap-2 mt-5">
-        <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeConfirmModal())" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
         <button type="button" id="modal-confirm-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
@@ -423,7 +423,7 @@
             <p class="text-[11px] text-slate-500">Uno por línea o separados por comas</p>
           </div>
         </div>
-        <button type="button" onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeAddModal())" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -434,10 +434,10 @@
         <span>Ordenar lista alfabéticamente (A–Z)</span>
       </label>
       <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeAddModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeAddModal())" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button type="button" onclick="handleBulkAdd()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
+        <button type="button" onclick="safeRun(() => handleBulkAdd())" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Guardar alumnos
         </button>
       </div>
@@ -449,19 +449,19 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-display text-base font-bold text-slate-900">Editar nombre</h3>
-        <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeEditModal())" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <input type="hidden" id="edit-student-id" />
       <input type="text" id="edit-student-input"
-             onkeypress="if(event.key === 'Enter') saveEditStudent()"
+             onkeypress="if(event.key === 'Enter') safeRun(() => saveEditStudent())"
              class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-semibold text-slate-800 mb-4" />
       <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeEditModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeEditModal())" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button type="button" onclick="saveEditStudent()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
+        <button type="button" onclick="safeRun(() => saveEditStudent())" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Guardar
         </button>
       </div>
@@ -473,22 +473,22 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-display text-base font-bold text-slate-900">Foto del Logo</h3>
-        <button type="button" onclick="closeLogoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeLogoModal())" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div class="space-y-3 text-xs text-slate-600">
-        <button type="button" onclick="document.getElementById('logo-file-input').click()"
+        <button type="button" onclick="safeRun(() => document.getElementById('logo-file-input').click())"
                 class="w-full py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold transition flex items-center justify-center gap-2 cursor-pointer">
           <i class="fa-solid fa-upload"></i>
           <span>Subir imagen desde el dispositivo</span>
         </button>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="resetCustomLogo()"
+          <button type="button" onclick="safeRun(() => resetCustomLogo())"
                   class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">
             Restaurar icono
           </button>
-          <button type="button" onclick="closeLogoModal()"
+          <button type="button" onclick="safeRun(() => closeLogoModal())"
                   class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer">
             Cerrar
           </button>
@@ -510,20 +510,20 @@
             <p class="text-[11px] text-slate-500">Elige el mes y la semana con sus días reales de lunes a viernes</p>
           </div>
         </div>
-        <button type="button" onclick="closeCalendarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeCalendarModal())" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 mb-3">
-        <button type="button" onclick="shiftCalendarMonth(-1)"
+        <button type="button" onclick="safeRun(() => shiftCalendarMonth(-1))"
                 class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
           <i class="fa-solid fa-chevron-left"></i>
         </button>
         <div id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">
           Diciembre 2026
         </div>
-        <button type="button" onclick="shiftCalendarMonth(1)"
+        <button type="button" onclick="safeRun(() => shiftCalendarMonth(1))"
                 class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
           <i class="fa-solid fa-chevron-right"></i>
         </button>
@@ -532,7 +532,7 @@
       <div id="calendar-weeks-list" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
 
       <div class="flex justify-end mt-4">
-        <button type="button" onclick="closeCalendarModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button type="button" onclick="safeRun(() => closeCalendarModal())" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cerrar
         </button>
       </div>
@@ -584,6 +584,16 @@
     let pendingConfirmAction = null;
     let activeWeekStorageKey = "week_1";
     let audioCtx = null;
+    let monthCalendarWeeks = [];
+
+    function safeRun(fn) {
+      try {
+        if (typeof fn === "function") fn();
+      } catch (err) {
+        console.error("Error en acción Liga PAE:", err);
+        showToast("No se pudo completar la acción");
+      }
+    }
 
     function getWeekStorageKey(weekNum = 1, weekRange = null) {
       if (weekRange && weekRange.startIso) {
@@ -798,7 +808,7 @@
 
       return `
         <button type="button"
-                onclick="cycleCriterion('${studentId}', '${dayKey}', '${critKey}', ${step})"
+                onclick="safeRun(() => cycleCriterion('${studentId}', '${dayKey}', '${critKey}', ${step}))"
                 title="${critKey.toUpperCase()} (${posLabel} / ${negLabel})"
                 class="habit-btn w-10 h-6 rounded-md border font-display font-bold text-[10px] inline-flex items-center justify-center cursor-pointer ${btnClass}">
           ${text}
@@ -826,14 +836,14 @@
       return `
         <div class="inline-flex items-center gap-0.5 bg-sky-50/60 border border-sky-100 rounded-md px-0.5 py-0.5">
           <button type="button"
-                  onclick="adjustCriterion('${studentId}', '${dayKey}', 'comp', -5)"
+                  onclick="safeRun(() => adjustCriterion('${studentId}', '${dayKey}', 'comp', -5))"
                   title="Restar 5 de comportamiento"
                   class="habit-btn w-5 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[9px] inline-flex items-center justify-center cursor-pointer">
             −5
           </button>
           <span class="font-display font-bold text-[10px] min-w-[20px] text-center ${colorCls}">${label}</span>
           <button type="button"
-                  onclick="adjustCriterion('${studentId}', '${dayKey}', 'comp', 5)"
+                  onclick="safeRun(() => adjustCriterion('${studentId}', '${dayKey}', 'comp', 5))"
                   title="Sumar 5 de comportamiento"
                   class="habit-btn w-5 h-5 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-[9px] inline-flex items-center justify-center cursor-pointer">
             +5
@@ -937,14 +947,14 @@
         year: "numeric"
       });
 
-      const weeks = buildMonthWeeksLV(calendarCursorDate);
+      monthCalendarWeeks = buildMonthWeeksLV(calendarCursorDate);
       const currentIso = appState.selectedWeekRange && appState.selectedWeekRange.startIso ? appState.selectedWeekRange.startIso : "";
 
-      listEl.innerHTML = weeks.map(w => {
+      listEl.innerHTML = monthCalendarWeeks.map((w, index) => {
         const isSelected = currentIso === w.startIso;
         return `
           <button type="button"
-                  onclick='selectCalendarWeek(${JSON.stringify(w)})'
+                  onclick="safeRun(() => selectCalendarWeekByIndex(${index}))"
                   class="w-full text-left px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
                     isSelected
                       ? "bg-emerald-50 border-emerald-400 text-emerald-950 font-bold"
@@ -960,6 +970,12 @@
           </button>
         `;
       }).join("");
+    }
+
+    function selectCalendarWeekByIndex(index) {
+      const weekObj = monthCalendarWeeks[Number(index)];
+      if (!weekObj) return;
+      selectCalendarWeek(weekObj);
     }
 
     function selectCalendarWeek(weekObj) {
@@ -1269,12 +1285,12 @@
             ${dayCellsHtml}
             <td class="p-1 border-r border-slate-200 text-center bg-amber-50/40">
               <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="adjustExtra('${st.id}', -5)"
+                <button type="button" onclick="safeRun(() => adjustExtra('${st.id}', -5))"
                         class="habit-btn w-6 h-6 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[10px] cursor-pointer">−5</button>
                 <span class="font-display font-bold text-xs min-w-[24px] text-center ${extra > 0 ? "text-emerald-700" : extra < 0 ? "text-rose-700" : "text-slate-600"}">
                   ${extra > 0 ? `+${extra}` : extra}
                 </span>
-                <button type="button" onclick="adjustExtra('${st.id}', 5)"
+                <button type="button" onclick="safeRun(() => adjustExtra('${st.id}', 5))"
                         class="habit-btn w-6 h-6 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[10px] cursor-pointer">+5</button>
               </div>
             </td>
@@ -1282,7 +1298,7 @@
               <span class="font-display font-bold text-sm text-emerald-900">${stats.monthlyPoints}p</span>
             </td>
             <td class="p-1 text-center">
-              <button type="button" onclick="openEditModal('${st.id}')" title="Editar nombre"
+              <button type="button" onclick="safeRun(() => openEditModal('${st.id}'))" title="Editar nombre"
                       class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer">
                 <i class="fa-solid fa-pen text-xs"></i>
               </button>
@@ -1471,9 +1487,11 @@
       pendingConfirmAction = onConfirm;
       if (btn) {
         btn.onclick = () => {
-          const fn = pendingConfirmAction;
-          closeConfirmModal();
-          if (typeof fn === "function") fn();
+          safeRun(() => {
+            const fn = pendingConfirmAction;
+            closeConfirmModal();
+            if (typeof fn === "function") fn();
+          });
         };
       }
       if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
@@ -1597,20 +1615,24 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      loadState();
-      renderAll();
+      safeRun(() => {
+        loadState();
+        renderAll();
 
-      const blkInp = document.getElementById("block-label-input");
-      if (blkInp) {
-        blkInp.addEventListener("change", () => {
-          snapshotCurrentWeekToHistory(activeWeekStorageKey);
-          appState.blockLabel = blkInp.value;
-          const nextKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
-          loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange, nextKey);
-          saveState();
-          renderAll();
-        });
-      }
+        const blkInp = document.getElementById("block-label-input");
+        if (blkInp) {
+          blkInp.addEventListener("change", () => {
+            safeRun(() => {
+              snapshotCurrentWeekToHistory(activeWeekStorageKey);
+              appState.blockLabel = blkInp.value;
+              const nextKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+              loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange, nextKey);
+              saveState();
+              renderAll();
+            });
+          });
+        }
+      });
     });
   </script>
 </body>
