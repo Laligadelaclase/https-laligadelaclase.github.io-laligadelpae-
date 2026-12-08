@@ -410,8 +410,8 @@
     <span>Liga PAE · Grupos 5è y 6è (Lun y Mié · Calendario L–V)</span>
     <span>·</span>
     <span id="storage-status-badge" class="inline-flex items-center gap-1.5 text-emerald-700 font-semibold select-none">
-      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-      <span>Guardado en localStorage</span>
+      <span id="storage-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      <span id="storage-status-label">Guardado en localStorage · Conectando nube...</span>
     </span>
   </footer>
 
@@ -618,6 +618,27 @@
     let pendingConfirmCallback = null;
     let calYear = 2026;
     let calMonth = 11;
+    let isApplyingRemoteState = false;
+
+    function getGroupKey() {
+      return state.activeGroup === "5e" ? "5e" : "6e";
+    }
+
+    function setStorageBadge(text, mode = "ok") {
+      const label = document.getElementById("storage-status-label");
+      const dot = document.getElementById("storage-status-dot");
+      if (label) label.textContent = text;
+      if (dot) {
+        dot.className = "w-2 h-2 rounded-full " + (
+          mode === "ok"
+            ? "bg-emerald-500"
+            : mode === "sync"
+              ? "bg-amber-400 animate-pulse"
+              : "bg-slate-400"
+        );
+      }
+    }
+    window.setStorageBadge = setStorageBadge;
 
     function safeRun(fn) {
       try {
@@ -700,6 +721,7 @@
     function createInitialState() {
       const mondayISO = formatISO(getMondayOfWeek(new Date(2026, 11, 8)));
       return {
+        updatedAt: 0,
         activeGroup: "6e",
         logoDataUrl: "",
         groups: {
@@ -719,6 +741,7 @@
         }
         const base = createInitialState();
         return {
+          updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : 0,
           activeGroup: parsed.activeGroup === "5e" ? "5e" : "6e",
           logoDataUrl: parsed.logoDataUrl || "",
           groups: {
@@ -732,10 +755,7 @@
     }
 
     let state = loadState();
-
-    function getGroupKey() {
-      return state.activeGroup === "5e" ? "5e" : "6e";
-    }
+    window.state = state;
 
     function getGroup() {
       return state.groups[getGroupKey()];
@@ -752,35 +772,46 @@
     }
 
     function saveState() {
+      state.updatedAt = Date.now();
+      window.state = state;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (window.localStorage) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
       } catch (e) {
         console.warn("No se pudo guardar en localStorage:", e);
       }
       syncIconsAndManifest();
+      if (!isApplyingRemoteState && typeof window.syncToFirebase === "function") {
+        window.syncToFirebase(state);
+      }
     }
 
     function syncIconsAndManifest() {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#059669"/><text x="96" y="116" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff" text-anchor="middle">PAE</text></svg>`;
-      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-      document.getElementById("mobile-apple-icon").href = iconUrl;
-      document.getElementById("mobile-favicon-icon").href = iconUrl;
+      try {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#059669"/><text x="96" y="116" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff" text-anchor="middle">PAE</text></svg>`;
+        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        const appleIcon = document.getElementById("mobile-apple-icon");
+        const favIcon = document.getElementById("mobile-favicon-icon");
+        if (appleIcon) appleIcon.href = iconUrl;
+        if (favIcon) favIcon.href = iconUrl;
 
-      const manifestObj = {
-        name: `Liga PAE · ${getGroupKey()}`,
-        short_name: `PAE ${getGroupKey()}`,
-        start_url: ".",
-        display: "standalone",
-        background_color: "#f8fafc",
-        theme_color: "#059669",
-        icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
-      };
-      const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-      const link = document.getElementById("app-manifest-link");
-      if (link.dataset.blobUrl) URL.revokeObjectURL(link.dataset.blobUrl);
-      const blobUrl = URL.createObjectURL(blob);
-      link.dataset.blobUrl = blobUrl;
-      link.href = blobUrl;
+        const manifestObj = {
+          name: `Liga PAE · ${getGroupKey()}`,
+          short_name: `PAE ${getGroupKey()}`,
+          start_url: "./",
+          display: "standalone",
+          background_color: "#f8fafc",
+          theme_color: "#059669",
+          icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+        };
+        const link = document.getElementById("app-manifest-link");
+        if (link) {
+          link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestObj));
+        }
+      } catch (err) {
+        console.warn("Manifest fallback:", err);
+      }
     }
 
     function playTone(isPositive = true) {
@@ -1571,6 +1602,94 @@
 
     // Render inicial
     renderAll();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6iMPSIVk9-6q5gyVR_3g-tBxoLzyWfMw",
+      authDomain: "la-liga-del-estudio.firebaseapp.com",
+      projectId: "la-liga-del-estudio",
+      storageBucket: "la-liga-del-estudio.firebasestorage.app",
+      messagingSenderId: "245177501637",
+      appId: "1:245177501637:web:09ba677b90e4ac79a2edac",
+      measurementId: "G-CL6PXX9DN8"
+    };
+
+    let ligaDocRef = null;
+    let isAuthenticated = false;
+
+    window.syncToFirebase = async function (nextState) {
+      const updateBadge = window.setStorageBadge || function () {};
+      if (!ligaDocRef || !isAuthenticated) return;
+      try {
+        updateBadge("Sincronizando con Firebase...", "sync");
+        const payload = JSON.parse(JSON.stringify(nextState));
+        await setDoc(ligaDocRef, payload, { merge: true });
+        updateBadge("Sincronizado · Firebase Firestore", "ok");
+      } catch (err) {
+        console.warn("Error al guardar en Firestore:", err?.code || err?.message || err);
+        updateBadge("Guardado local · Modo sin conexión", "offline");
+      }
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      ligaDocRef = doc(db, "liga_pae", "estado_5e_6e");
+      const updateBadge = window.setStorageBadge || function () {};
+
+      onAuthStateChanged(auth, (user) => {
+        if (!user) return;
+        isAuthenticated = true;
+        updateBadge("Conectado · Firebase Firestore", "ok");
+
+        onSnapshot(
+          ligaDocRef,
+          (snap) => {
+            if (!snap.exists()) {
+              window.syncToFirebase(window.state);
+              return;
+            }
+            const remote = snap.data();
+            if (remote && typeof remote.updatedAt === "number" && remote.updatedAt > (window.state?.updatedAt || 0)) {
+              isApplyingRemoteState = true;
+              const merged = {
+                ...window.state,
+                ...remote,
+                groups: {
+                  "5e": { ...window.state.groups["5e"], ...(remote.groups?.["5e"] || {}) },
+                  "6e": { ...window.state.groups["6e"], ...(remote.groups?.["6e"] || {}) }
+                }
+              };
+              state = merged;
+              window.state = merged;
+              try {
+                if (window.localStorage) {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+                }
+              } catch (_) {}
+              renderAll();
+              isApplyingRemoteState = false;
+              updateBadge("Sincronizado en tiempo real", "ok");
+            }
+          },
+          (err) => {
+            console.warn("Error en onSnapshot de Firestore:", err?.code || err?.message || err);
+            updateBadge("Guardado local · Revisa reglas Firestore", "offline");
+          }
+        );
+      });
+
+      await signInAnonymously(auth);
+    } catch (err) {
+      console.warn("Error al inicializar Firebase:", err?.code || err?.message || err);
+      (window.setStorageBadge || function () {})("Guardado local · Sin conexión Firebase", "offline");
+    }
   </script>
 </body>
 </html>
