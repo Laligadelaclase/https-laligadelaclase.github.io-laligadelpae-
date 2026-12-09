@@ -1781,31 +1781,82 @@
     function mergeGroupDataSimultaneous(localGrp, remoteGrp, fallbackGrp) {
       const a = localGrp || fallbackGrp;
       const b = remoteGrp || fallbackGrp;
-      const studentMap = new Map();
-      (a.students || []).forEach((s) => { if (s && s.id) studentMap.set(s.id, { ...s }); });
-      (b.students || []).forEach((s) => { if (s && s.id && !studentMap.has(s.id)) studentMap.set(s.id, { ...s }); });
-      const mergedStudents = Array.from(studentMap.values());
+      const preferRemote = (b.updatedAt || 0) >= (a.updatedAt || 0);
+      const primary = preferRemote ? b : a;
+      const secondary = preferRemote ? a : b;
+
+      const studentById = new Map();
+      const studentByName = new Map();
+      const idAliasMap = new Map();
+
+      function registerStudent(stu) {
+        if (!stu || !stu.id) return;
+        const cleanName = String(stu.name || "").trim();
+        const nameKey = cleanName.toLowerCase();
+        if (nameKey && studentByName.has(nameKey)) {
+          const existing = studentByName.get(nameKey);
+          idAliasMap.set(stu.id, existing.id);
+          return;
+        }
+        const item = { id: stu.id, name: cleanName || stu.name || "Alumno" };
+        studentById.set(item.id, item);
+        if (nameKey) studentByName.set(nameKey, item);
+      }
+
+      (primary.students || []).forEach(registerStudent);
+      (secondary.students || []).forEach(registerStudent);
+      const mergedStudents = Array.from(studentById.values());
+
+      function remapScoreMap(mapObj, isWeekScores = false) {
+        const out = {};
+        if (!mapObj || typeof mapObj !== "object") return out;
+        Object.entries(mapObj).forEach(([rawId, val]) => {
+          const targetId = idAliasMap.get(rawId) || rawId;
+          if (!studentById.has(targetId)) return;
+          if (isWeekScores) {
+            const cur = out[targetId] || emptyWeekScores();
+            out[targetId] = {
+              l: {
+                deb: Number(val?.l?.deb) || Number(cur.l?.deb) || 0,
+                comp: Number(val?.l?.comp) || Number(cur.l?.comp) || 0
+              },
+              x: {
+                deb: Number(val?.x?.deb) || Number(cur.x?.deb) || 0,
+                comp: Number(val?.x?.comp) || Number(cur.x?.comp) || 0
+              }
+            };
+          } else {
+            out[targetId] = Number(val) || 0;
+          }
+        });
+        return out;
+      }
 
       const mergedWeeks = {};
       const allWeekKeys = new Set([
         ...Object.keys(a.weeksByMonday || {}),
         ...Object.keys(b.weeksByMonday || {})
       ]);
-      const preferRemote = (b.updatedAt || 0) >= (a.updatedAt || 0);
 
       allWeekKeys.forEach((wkKey) => {
         const wkA = a.weeksByMonday?.[wkKey] || {};
         const wkB = b.weeksByMonday?.[wkKey] || {};
         const bNewer = (wkB.updatedAt || 0) > (wkA.updatedAt || 0);
         const aNewer = (wkA.updatedAt || 0) > (wkB.updatedAt || 0);
-        const primary = bNewer ? wkB : (aNewer ? wkA : (preferRemote ? wkB : wkA));
-        const secondary = primary === wkB ? wkA : wkB;
+        const wkPrimary = bNewer ? wkB : (aNewer ? wkA : primary);
+        const wkSecondary = wkPrimary === wkB ? wkA : wkB;
 
-        const weekScores = { ...(secondary.weekScores || {}), ...(primary.weekScores || {}) };
-        const extraScores = { ...(secondary.extraScores || {}), ...(primary.extraScores || {}) };
+        const weekScores = {
+          ...remapScoreMap(wkSecondary.weekScores, true),
+          ...remapScoreMap(wkPrimary.weekScores, true)
+        };
+        const extraScores = {
+          ...remapScoreMap(wkSecondary.extraScores, false),
+          ...remapScoreMap(wkPrimary.extraScores, false)
+        };
         mergedWeeks[wkKey] = {
           weekMonday: wkKey,
-          weekLabel: primary.weekLabel || secondary.weekLabel || `Semana L–V (${wkKey})`,
+          weekLabel: wkPrimary.weekLabel || wkSecondary.weekLabel || `Semana L–V (${wkKey})`,
           weekScores,
           extraScores,
           updatedAt: Math.max(wkA.updatedAt || 0, wkB.updatedAt || 0)
@@ -1817,12 +1868,18 @@
         mergedWeeks[currentMonday] = createWeekRecord(currentMonday, a.weekLabel || b.weekLabel);
       }
 
-      const monthScores = { ...(preferRemote ? a.monthScores : b.monthScores), ...(preferRemote ? b.monthScores : a.monthScores) };
-      const pastMonthsScores = { ...(preferRemote ? a.pastMonthsScores : b.pastMonthsScores), ...(preferRemote ? b.pastMonthsScores : a.pastMonthsScores) };
+      const monthScores = {
+        ...remapScoreMap(secondary.monthScores, false),
+        ...remapScoreMap(primary.monthScores, false)
+      };
+      const pastMonthsScores = {
+        ...remapScoreMap(secondary.pastMonthsScores, false),
+        ...remapScoreMap(primary.pastMonthsScores, false)
+      };
 
       return {
         ...fallbackGrp,
-        ...(preferRemote ? b : a),
+        ...primary,
         // Conserva la vista local (grupo y semana seleccionados en este dispositivo)
         activeGroup: undefined,
         weekMonday: a.weekMonday || fallbackGrp.weekMonday,
@@ -1837,17 +1894,17 @@
     }
 
     window.applyRemoteStateFromFirebase = function (remote) {
-      if (!remote || typeof remote.updatedAt !== "number") return;
+      if (!remote || typeof remote !== "object") return;
       if (remote.lastUpdatedBy && remote.lastUpdatedBy === DEVICE_ID) return;
+      const remoteTs = typeof remote.updatedAt === "number" ? remote.updatedAt : Date.now();
       const currentTs = window.state?.updatedAt || 0;
-      if (remote.updatedAt <= currentTs) return;
       isApplyingRemoteState = true;
       const base = createInitialState();
       const localActiveGroup = window.state?.activeGroup === "5e" ? "5e" : "6e";
       const merged = {
         ...base,
         ...window.state,
-        updatedAt: Math.max(currentTs, remote.updatedAt),
+        updatedAt: Math.max(currentTs, remoteTs),
         lastUpdatedBy: remote.lastUpdatedBy || "remote",
         activeGroup: localActiveGroup,
         groups: {
@@ -1969,7 +2026,7 @@
               return;
             }
             const remote = snap.data();
-            if (remote && typeof remote.updatedAt === "number" && remote.updatedAt > (window.state?.updatedAt || 0)) {
+            if (remote && remote.lastUpdatedBy !== DEVICE_ID) {
               if (typeof window.applyRemoteStateFromFirebase === "function") {
                 window.applyRemoteStateFromFirebase(remote);
               }
