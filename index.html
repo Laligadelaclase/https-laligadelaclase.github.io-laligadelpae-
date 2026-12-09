@@ -17,6 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
+  <!-- Configuración tipográfica de Tailwind -->
   <script>
     tailwind.config = {
       theme: {
@@ -30,6 +31,7 @@
     };
   </script>
 
+  <!-- Estilos visuales y animaciones -->
   <style>
     body {
       background-color: #f8fafc;
@@ -65,6 +67,7 @@
         <!-- Escudo Fijo PAE, Pestañas de Grupo (5è / 6è) y Semana -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
+            <!-- Escudo fijo PAE -->
             <div id="app-logo-container"
                  title="Liga PAE"
                  class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white flex items-center justify-center shadow-xs shrink-0 border border-emerald-700/30 select-none">
@@ -160,7 +163,7 @@
   <!-- Contenido Principal -->
   <main class="max-w-[1680px] mx-auto px-2 sm:px-5 lg:px-7 py-3.5 flex-1 w-full">
 
-    <!-- VISTA 1: REGISTRO SEMANAL (Columnas Lunes y Miércoles) -->
+    <!-- VISTA 1: REGISTRO SEMANAL (Columnas Lunes y Miércoles con subcolumnas Deberes y Comportamiento) -->
     <section id="view-daily" class="space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
@@ -168,10 +171,10 @@
             <i class="fa-solid fa-sliders text-emerald-600"></i> Reglas (Lun y Mié):
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
-            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Deb.</strong> 3 toques: 0 → +10 → −10 → 0
+            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Deberes</strong> 3 toques: 0 → +10 → −10 → 0
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">
-            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comp</strong> 3 toques: 0 → +5 → −5 → 0 y botones −5 / +5
+            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comportamiento</strong> 3 toques: 0 → +5 → −5 → 0 y botones −5 / +5
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
             <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra / Racha</strong> −5 / +5
@@ -553,8 +556,9 @@
     </div>
   </div>
 
+  <!-- Lógica de estado, puntuaciones, rankings y exportación -->
   <script>
-    // Evita que un "?" al final de la URL rompa la navegación o recarga
+    // Evita que un "?" residual en la URL altere el historial
     (function cleanTrailingQuestionMark() {
       try {
         if (window.location.href.endsWith("?")) {
@@ -1596,6 +1600,7 @@
     renderAll();
   </script>
 
+  <!-- Sincronización en tiempo real con Firebase Firestore -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
