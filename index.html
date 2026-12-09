@@ -570,10 +570,10 @@
       } catch (_) {}
     })();
 
-    const STORAGE_KEY = "liga_pae_5e_6e_clean_v5";
+    const STORAGE_KEY = "liga_pae_5e_6e_clean_v6";
 
     const ROSTERS = {
-      "5e": ["Mateo", "Sofía", "Leo", "Valentina", "Hugo", "Abril", "Enzo", "Lara"],
+      "5e": ["Aylen", "Lucia", "Evelyn", "Carmen", "Dalia", "Rosa", "Valeryn Sofia", "Jhamilet", "Ariana", "Manroop", "Abhiraj", "Abraham"],
       "6e": ["Momby", "Khadim", "Josué", "Yasmin", "Hancock", "Alison", "Valentina", "Mónica", "Toni"]
     };
 
@@ -604,6 +604,7 @@
         return "dev_" + Math.random().toString(36).slice(2, 10);
       }
     })();
+    window.DEVICE_ID = DEVICE_ID;
 
     function readFallbackStorage() {
       try {
@@ -841,6 +842,55 @@
       }
       if (!merged.weeksByMonday || typeof merged.weeksByMonday !== "object") {
         merged.weeksByMonday = {};
+      }
+
+      if (baseGroup && Array.isArray(baseGroup.students) && baseGroup.students.length > 0) {
+        const allowedNames = new Set(
+          baseGroup.students.map((s) => String(s.name || "").trim().toLowerCase())
+        );
+        const existingByName = new Map();
+        (merged.students || []).forEach((s) => {
+          const key = String(s.name || "").trim().toLowerCase();
+          if (allowedNames.has(key) && !existingByName.has(key)) {
+            existingByName.set(key, { id: s.id, name: String(s.name || "").trim() });
+          }
+        });
+        const keptIds = new Set();
+        const finalStudents = [];
+        baseGroup.students.forEach((baseStu) => {
+          const key = String(baseStu.name || "").trim().toLowerCase();
+          if (existingByName.has(key)) {
+            const matched = existingByName.get(key);
+            finalStudents.push(matched);
+            keptIds.add(matched.id);
+          } else {
+            finalStudents.push({ id: baseStu.id, name: baseStu.name });
+            keptIds.add(baseStu.id);
+          }
+        });
+        merged.students = finalStudents;
+
+        const cleanScoreMap = (mapObj) => {
+          const out = {};
+          if (!mapObj || typeof mapObj !== "object") return out;
+          Object.entries(mapObj).forEach(([k, v]) => {
+            if (keptIds.has(k)) out[k] = v;
+          });
+          return out;
+        };
+
+        merged.weekScores = cleanScoreMap(merged.weekScores);
+        merged.extraScores = cleanScoreMap(merged.extraScores);
+        merged.monthScores = cleanScoreMap(merged.monthScores);
+        merged.monthAdjustments = cleanScoreMap(merged.monthAdjustments);
+        merged.pastMonthsScores = cleanScoreMap(merged.pastMonthsScores);
+        Object.keys(merged.weeksByMonday).forEach((wkKey) => {
+          const wk = merged.weeksByMonday[wkKey];
+          if (wk && typeof wk === "object") {
+            wk.weekScores = cleanScoreMap(wk.weekScores);
+            wk.extraScores = cleanScoreMap(wk.extraScores);
+          }
+        });
       }
 
       if (!merged.weeksByMonday[mondayISO]) {
@@ -1884,24 +1934,30 @@
 
       (primary.students || []).forEach(registerStudent);
       (secondary.students || []).forEach(registerStudent);
-      const mergedStudents = Array.from(studentById.values());
+      const allowedNames = new Set(
+        (fallbackGrp.students || []).map((s) => String(s.name || "").trim().toLowerCase())
+      );
+      const mergedStudents = Array.from(studentById.values()).filter((stu) => {
+        if (allowedNames.size === 0) return true;
+        return allowedNames.has(String(stu.name || "").trim().toLowerCase());
+      });
 
-      function remapScoreMap(mapObj, isWeekScores = false) {
+      function remapScoreMap(mapObj, isDailyMap) {
         const out = {};
         if (!mapObj || typeof mapObj !== "object") return out;
-        Object.entries(mapObj).forEach(([rawId, val]) => {
-          const targetId = idAliasMap.get(rawId) || rawId;
+        Object.entries(mapObj).forEach(([stuId, val]) => {
+          const targetId = idAliasMap.get(stuId) || stuId;
           if (!studentById.has(targetId)) return;
-          if (isWeekScores) {
-            const cur = out[targetId] || emptyWeekScores();
+          if (isDailyMap) {
+            const cur = val && typeof val === "object" ? val : {};
             out[targetId] = {
               l: {
-                deb: Number(val?.l?.deb) || Number(cur.l?.deb) || 0,
-                comp: Number(val?.l?.comp) || Number(cur.l?.comp) || 0
+                deb: Number(cur.l?.deb) || 0,
+                comp: Number(cur.l?.comp) || 0
               },
               x: {
-                deb: Number(val?.x?.deb) || Number(cur.x?.deb) || 0,
-                comp: Number(val?.x?.comp) || Number(cur.x?.comp) || 0
+                deb: Number(cur.x?.deb) || 0,
+                comp: Number(cur.x?.comp) || 0
               }
             };
           } else {
@@ -2108,7 +2164,8 @@
               return;
             }
             const remote = snap.data();
-            if (remote && remote.lastUpdatedBy !== DEVICE_ID) {
+            const currentDeviceId = window.DEVICE_ID || (typeof DEVICE_ID !== "undefined" ? DEVICE_ID : "");
+            if (remote && (!currentDeviceId || remote.lastUpdatedBy !== currentDeviceId)) {
               if (typeof window.applyRemoteStateFromFirebase === "function") {
                 window.applyRemoteStateFromFirebase(remote);
               }
