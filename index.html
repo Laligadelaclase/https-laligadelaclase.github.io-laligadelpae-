@@ -705,6 +705,34 @@
       };
     }
 
+    function cloneWeekScoresMap(scoresObj) {
+      const out = {};
+      if (!scoresObj || typeof scoresObj !== "object") return out;
+      Object.entries(scoresObj).forEach(([stuId, val]) => {
+        const cur = val && typeof val === "object" ? val : {};
+        out[stuId] = {
+          l: {
+            deb: Number(cur.l?.deb) || 0,
+            comp: Number(cur.l?.comp) || 0
+          },
+          x: {
+            deb: Number(cur.x?.deb) || 0,
+            comp: Number(cur.x?.comp) || 0
+          }
+        };
+      });
+      return out;
+    }
+
+    function cloneExtraScoresMap(extraObj) {
+      const out = {};
+      if (!extraObj || typeof extraObj !== "object") return out;
+      Object.entries(extraObj).forEach(([stuId, val]) => {
+        out[stuId] = Number(val) || 0;
+      });
+      return out;
+    }
+
     function ensureWeekRecord(group, mondayISO, weekLabel) {
       const fallbackMonday = formatISO(getMondayOfWeek(new Date()));
       const targetMonday = mondayISO || group.weekMonday || fallbackMonday;
@@ -718,8 +746,9 @@
         );
       }
       const rec = group.weeksByMonday[targetMonday];
-      if (!rec.weekScores || typeof rec.weekScores !== "object") rec.weekScores = {};
-      if (!rec.extraScores || typeof rec.extraScores !== "object") rec.extraScores = {};
+      rec.weekMonday = targetMonday;
+      rec.weekScores = cloneWeekScoresMap(rec.weekScores);
+      rec.extraScores = cloneExtraScoresMap(rec.extraScores);
       if (typeof rec.weekLabel !== "string" || !rec.weekLabel.trim()) {
         rec.weekLabel = weekLabel || group.weekLabel || `Semana L–V (${targetMonday})`;
       }
@@ -964,6 +993,8 @@
       const rec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
       g.weekMonday = rec.weekMonday;
       g.weekLabel = rec.weekLabel;
+      g.weekScores = rec.weekScores;
+      g.extraScores = rec.extraScores;
       recalculateGroupMonthScores(g, g.weekMonday);
       return g;
     }
@@ -985,24 +1016,47 @@
 
     function saveState() {
       const g = getGroup();
+      const nowTs = Date.now();
       const rec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
       rec.weekMonday = g.weekMonday;
       rec.weekLabel = g.weekLabel;
-      rec.weekScores = g.weekScores;
-      rec.extraScores = g.extraScores;
-      rec.updatedAt = Date.now();
+      rec.weekScores = cloneWeekScoresMap(g.weekScores);
+      rec.extraScores = cloneExtraScoresMap(g.extraScores);
+      rec.updatedAt = nowTs;
       rec.updatedBy = DEVICE_ID;
+      if (!rec.studentUpdatedAt || typeof rec.studentUpdatedAt !== "object") {
+        rec.studentUpdatedAt = {};
+      }
+      g.students.forEach((stu) => {
+        rec.studentUpdatedAt[stu.id] = nowTs;
+      });
+      g.weekScores = rec.weekScores;
+      g.extraScores = rec.extraScores;
+      g.updatedAt = nowTs;
       recalculateGroupMonthScores(g, g.weekMonday);
 
-      state.updatedAt = Date.now();
+      state.updatedAt = nowTs;
       state.lastUpdatedBy = DEVICE_ID;
       ["5e", "6e"].forEach((k) => {
         const grp = state.groups[k];
         if (grp) {
           const wk = getWeekRecord(grp, grp.weekMonday, true);
+          wk.weekMonday = grp.weekMonday;
           wk.weekLabel = grp.weekLabel || `Semana L–V (${grp.weekMonday})`;
-          wk.weekScores = grp.weekScores || {};
-          wk.extraScores = grp.extraScores || {};
+          wk.weekScores = cloneWeekScoresMap(grp.weekScores || {});
+          wk.extraScores = cloneExtraScoresMap(grp.extraScores || {});
+          if (!wk.studentUpdatedAt || typeof wk.studentUpdatedAt !== "object") {
+            wk.studentUpdatedAt = {};
+          }
+          if (k === getGroupKey()) {
+            wk.updatedAt = nowTs;
+            wk.updatedBy = DEVICE_ID;
+            (grp.students || []).forEach((stu) => {
+              wk.studentUpdatedAt[stu.id] = nowTs;
+            });
+          }
+          grp.weekScores = wk.weekScores;
+          grp.extraScores = wk.extraScores;
           recalculateGroupMonthScores(grp, grp.weekMonday);
         }
       });
@@ -1216,6 +1270,9 @@
 
     function renderDaily() {
       const g = getGroup();
+      const activeRec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+      const activeWeekScores = activeRec.weekScores || {};
+      const activeExtraScores = activeRec.extraScores || {};
       const evalDates = buildEvalDates(g.weekMonday);
       const table = document.querySelector("#view-daily table");
       if (!table) return;
@@ -1260,13 +1317,13 @@
 
       tbody.innerHTML = g.students.map((stu) => {
         ensureStudent(stu.id);
-        const weekPts = getWeekTotal(stu.id);
+        const weekPts = computeWeekPointsForStudent(activeRec, stu.id);
         const monthPts = Number(g.monthScores[stu.id]) || 0;
-        const extraPts = Number(g.extraScores[stu.id]) || 0;
+        const extraPts = Number(activeExtraScores[stu.id]) || 0;
         const lvl = getLevelInfo(Math.max(weekPts, monthPts));
 
         const dayColsHtml = evalDates.map((ed) => {
-          const cell = g.weekScores[stu.id][ed.key] || { deb: 0, comp: 0 };
+          const cell = activeWeekScores[stu.id]?.[ed.key] || { deb: 0, comp: 0 };
           const debCls = cell.deb > 0
             ? "bg-emerald-600 text-white border-emerald-700"
             : cell.deb < 0
@@ -1977,6 +2034,18 @@
         return out;
       }
 
+      function remapTimestamps(tsMap) {
+        const out = {};
+        if (!tsMap || typeof tsMap !== "object") return out;
+        Object.entries(tsMap).forEach(([stuId, tsVal]) => {
+          const targetId = idAliasMap.get(stuId) || stuId;
+          if (!studentById.has(targetId)) return;
+          const n = Number(tsVal) || 0;
+          if (n > (out[targetId] || 0)) out[targetId] = n;
+        });
+        return out;
+      }
+
       const mergedWeeks = {};
       const allWeekKeys = new Set([
         ...Object.keys(a.weeksByMonday || {}),
@@ -1991,19 +2060,43 @@
         const wkPrimary = bNewer ? wkB : (aNewer ? wkA : primary);
         const wkSecondary = wkPrimary === wkB ? wkA : wkB;
 
-        const weekScores = {
-          ...remapScoreMap(wkSecondary.weekScores, true),
-          ...remapScoreMap(wkPrimary.weekScores, true)
-        };
-        const extraScores = {
-          ...remapScoreMap(wkSecondary.extraScores, false),
-          ...remapScoreMap(wkPrimary.extraScores, false)
-        };
+        const mapA = remapScoreMap(wkA.weekScores, true);
+        const mapB = remapScoreMap(wkB.weekScores, true);
+        const extraA = remapScoreMap(wkA.extraScores, false);
+        const extraB = remapScoreMap(wkB.extraScores, false);
+        const tsA = remapTimestamps(wkA.studentUpdatedAt);
+        const tsB = remapTimestamps(wkB.studentUpdatedAt);
+        const mergedStuTs = {};
+
+        const weekScores = {};
+        const extraScores = {};
+        const allStuIds = new Set([
+          ...Object.keys(mapA),
+          ...Object.keys(mapB),
+          ...Object.keys(extraA),
+          ...Object.keys(extraB)
+        ]);
+
+        allStuIds.forEach((stuId) => {
+          const tA = tsA[stuId] || (wkA.updatedAt || 0);
+          const tB = tsB[stuId] || (wkB.updatedAt || 0);
+          const bWinsStudent = tB >= tA;
+          const chosenDay = bWinsStudent ? (mapB[stuId] || mapA[stuId]) : (mapA[stuId] || mapB[stuId]);
+          const chosenExtra = bWinsStudent
+            ? (extraB[stuId] !== undefined ? extraB[stuId] : extraA[stuId])
+            : (extraA[stuId] !== undefined ? extraA[stuId] : extraB[stuId]);
+
+          if (chosenDay) weekScores[stuId] = chosenDay;
+          if (chosenExtra !== undefined) extraScores[stuId] = Number(chosenExtra) || 0;
+          mergedStuTs[stuId] = Math.max(tA, tB);
+        });
+
         mergedWeeks[wkKey] = {
           weekMonday: wkKey,
           weekLabel: wkPrimary.weekLabel || wkSecondary.weekLabel || `Semana L–V (${wkKey})`,
-          weekScores,
-          extraScores,
+          weekScores: cloneWeekScoresMap(weekScores),
+          extraScores: cloneExtraScoresMap(extraScores),
+          studentUpdatedAt: mergedStuTs,
           updatedAt: Math.max(wkA.updatedAt || 0, wkB.updatedAt || 0)
         };
       });
@@ -2012,6 +2105,7 @@
       if (!mergedWeeks[currentMonday]) {
         mergedWeeks[currentMonday] = createWeekRecord(currentMonday, a.weekLabel || b.weekLabel);
       }
+      const activeWeekRec = mergedWeeks[currentMonday];
 
       const monthAdjustments = {
         ...remapScoreMap(secondary.monthAdjustments, false),
@@ -2026,15 +2120,16 @@
         ...fallbackGrp,
         ...primary,
         activeGroup: undefined,
-        weekMonday: a.weekMonday || fallbackGrp.weekMonday,
-        weekLabel: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday]?.weekLabel || a.weekLabel,
+        weekMonday: currentMonday,
+        weekLabel: activeWeekRec?.weekLabel || a.weekLabel || b.weekLabel || `Semana L–V (${currentMonday})`,
         students: mergedStudents,
         weeksByMonday: mergedWeeks,
-        weekScores: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday].weekScores,
-        extraScores: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday].extraScores,
+        weekScores: activeWeekRec.weekScores,
+        extraScores: activeWeekRec.extraScores,
         monthAdjustments,
         monthScores: {},
-        pastMonthsScores
+        pastMonthsScores,
+        updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0)
       };
       recalculateGroupMonthScores(resultGroup, resultGroup.weekMonday);
       return resultGroup;
@@ -2144,7 +2239,7 @@
         .then(async () => {
           try {
             updateBadge("Sincronizando con Firebase...", "sync");
-            await setDoc(ligaDocRef, snapshot, { merge: true });
+            await setDoc(ligaDocRef, snapshot);
             updateBadge("Sincronizado · Firebase Firestore", "ok");
           } catch (err) {
             console.warn("Error al guardar en Firestore:", err?.code || err?.message || err);
