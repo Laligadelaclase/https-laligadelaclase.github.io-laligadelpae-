@@ -1037,6 +1037,7 @@
 
       state.updatedAt = nowTs;
       state.lastUpdatedBy = DEVICE_ID;
+      state.revision = (Number(state.revision) || 0) + 1;
       ["5e", "6e"].forEach((k) => {
         const grp = state.groups[k];
         if (grp) {
@@ -2055,9 +2056,9 @@
       allWeekKeys.forEach((wkKey) => {
         const wkA = a.weeksByMonday?.[wkKey] || {};
         const wkB = b.weeksByMonday?.[wkKey] || {};
-        const bNewer = (wkB.updatedAt || 0) > (wkA.updatedAt || 0);
+        const bNewer = (wkB.updatedAt || 0) >= (wkA.updatedAt || 0);
         const aNewer = (wkA.updatedAt || 0) > (wkB.updatedAt || 0);
-        const wkPrimary = bNewer ? wkB : (aNewer ? wkA : primary);
+        const wkPrimary = bNewer ? wkB : (aNewer ? wkA : b);
         const wkSecondary = wkPrimary === wkB ? wkA : wkB;
 
         const mapA = remapScoreMap(wkA.weekScores, true);
@@ -2080,7 +2081,8 @@
         allStuIds.forEach((stuId) => {
           const tA = tsA[stuId] || (wkA.updatedAt || 0);
           const tB = tsB[stuId] || (wkB.updatedAt || 0);
-          const bWinsStudent = tB >= tA;
+          // Si viene de Firestore (b) con cambio real o timestamp >= local, priorizamos el cambio remoto recibido
+          const bWinsStudent = tB >= tA || (wkB.updatedBy && wkB.updatedBy !== DEVICE_ID && (wkB.updatedAt || 0) >= (wkA.updatedAt || 0));
           const chosenDay = bWinsStudent ? (mapB[stuId] || mapA[stuId]) : (mapA[stuId] || mapB[stuId]);
           const chosenExtra = bWinsStudent
             ? (extraB[stuId] !== undefined ? extraB[stuId] : extraA[stuId])
@@ -2101,9 +2103,11 @@
         };
       });
 
-      const currentMonday = a.weekMonday || b.weekMonday || fallbackGrp.weekMonday;
+      const currentMonday = (b.updatedAt || 0) >= (a.updatedAt || 0)
+        ? (b.weekMonday || a.weekMonday || fallbackGrp.weekMonday)
+        : (a.weekMonday || b.weekMonday || fallbackGrp.weekMonday);
       if (!mergedWeeks[currentMonday]) {
-        mergedWeeks[currentMonday] = createWeekRecord(currentMonday, a.weekLabel || b.weekLabel);
+        mergedWeeks[currentMonday] = createWeekRecord(currentMonday, b.weekLabel || a.weekLabel);
       }
       const activeWeekRec = mergedWeeks[currentMonday];
 
@@ -2121,7 +2125,7 @@
         ...primary,
         activeGroup: undefined,
         weekMonday: currentMonday,
-        weekLabel: activeWeekRec?.weekLabel || a.weekLabel || b.weekLabel || `Semana L–V (${currentMonday})`,
+        weekLabel: activeWeekRec?.weekLabel || b.weekLabel || a.weekLabel || `Semana L–V (${currentMonday})`,
         students: mergedStudents,
         weeksByMonday: mergedWeeks,
         weekScores: activeWeekRec.weekScores,
@@ -2137,7 +2141,9 @@
 
     window.applyRemoteStateFromFirebase = function (remote) {
       if (!remote || typeof remote !== "object") return;
-      if (remote.lastUpdatedBy && remote.lastUpdatedBy === DEVICE_ID) return;
+      const remoteRev = Number(remote.revision) || 0;
+      const localRev = Number(window.state?.revision) || 0;
+      if (remote.lastUpdatedBy && remote.lastUpdatedBy === DEVICE_ID && remoteRev <= localRev) return;
       const remoteTs = typeof remote.updatedAt === "number" ? remote.updatedAt : Date.now();
       const currentTs = window.state?.updatedAt || 0;
       isApplyingRemoteState = true;
@@ -2147,7 +2153,8 @@
         const merged = {
           ...base,
           ...window.state,
-          updatedAt: Math.max(currentTs, remoteTs),
+          updatedAt: Math.max(currentTs, remoteTs, Date.now()),
+          revision: Math.max(localRev, remoteRev),
           lastUpdatedBy: remote.lastUpdatedBy || "remote",
           activeGroup: localActiveGroup,
           groups: {
