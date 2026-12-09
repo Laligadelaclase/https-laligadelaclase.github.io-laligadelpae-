@@ -563,7 +563,6 @@
 
   <!-- Lógica de estado, puntuaciones, rankings y exportación -->
   <script>
-    // Evita que un "?" residual en la URL altere el historial
     (function cleanTrailingQuestionMark() {
       try {
         if (window.location.href.endsWith("?")) {
@@ -589,8 +588,8 @@
     let privacyMode = false;
     let activeTab = "daily";
     let pendingConfirmCallback = null;
-    let calYear = 2026;
-    let calMonth = 11;
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
     let isApplyingRemoteState = false;
     let memoryFallbackState = null;
 
@@ -665,8 +664,8 @@
     }
 
     function buildEvalDates(mondayISO) {
-      const [y, m, d] = (mondayISO || "2026-12-07").split("-").map(Number);
-      const base = new Date(y, (m || 12) - 1, d || 7);
+      const [y, m, d] = (mondayISO || formatISO(getMondayOfWeek(new Date()))).split("-").map(Number);
+      const base = new Date(y, (m || 1) - 1, d || 1);
       return EVAL_COLUMNS.map((col) => {
         const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + col.dayOffset);
         return {
@@ -694,7 +693,8 @@
     }
 
     function ensureWeekRecord(group, mondayISO, weekLabel) {
-      const targetMonday = mondayISO || group.weekMonday || "2026-12-07";
+      const fallbackMonday = formatISO(getMondayOfWeek(new Date()));
+      const targetMonday = mondayISO || group.weekMonday || fallbackMonday;
       if (!group.weeksByMonday || typeof group.weeksByMonday !== "object") {
         group.weeksByMonday = {};
       }
@@ -716,7 +716,8 @@
     }
 
     function getWeekRecord(group, mondayISO, createIfMissing = false) {
-      const targetMonday = mondayISO || group.weekMonday || "2026-12-07";
+      const fallbackMonday = formatISO(getMondayOfWeek(new Date()));
+      const targetMonday = mondayISO || group.weekMonday || fallbackMonday;
       if (!group.weeksByMonday || typeof group.weeksByMonday !== "object") {
         group.weeksByMonday = {};
       }
@@ -1050,50 +1051,15 @@
       renderDaily();
     }
 
-    function cycleComp(stuId, dayKey) {
-      const g = getGroup();
-      ensureStudent(stuId);
-      const cell = g.weekScores[stuId][dayKey];
-      const cur = cell.comp || 0;
-      const next = cur === 0 ? 5 : cur === 5 ? -5 : 0;
-      const diff = next - cur;
-      cell.comp = next;
-      g.monthScores[stuId] = (g.monthScores[stuId] || 0) + diff;
-      playTone(diff >= 0);
-      saveState();
-      renderDaily();
-    }
-
-    function stepComp(stuId, dayKey, delta) {
-      const g = getGroup();
-      ensureStudent(stuId);
-      const cell = g.weekScores[stuId][dayKey];
-      cell.comp = (cell.comp || 0) + delta;
-      g.monthScores[stuId] = (g.monthScores[stuId] || 0) + delta;
-      playTone(delta >= 0);
-      saveState();
-      renderDaily();
-    }
-
-    function stepExtra(stuId, delta) {
-      const g = getGroup();
-      ensureStudent(stuId);
-      g.extraScores[stuId] = (g.extraScores[stuId] || 0) + delta;
-      g.monthScores[stuId] = (g.monthScores[stuId] || 0) + delta;
-      playTone(delta >= 0);
-      saveState();
-      renderDaily();
-    }
-
     function getWeekTotal(stuId) {
       const g = getGroup();
       ensureStudent(stuId);
       const ws = g.weekScores[stuId];
       const daysSum = EVAL_COLUMNS.reduce((acc, col) => {
         const c = ws[col.key] || { deb: 0, comp: 0 };
-        return acc + (c.deb || 0) + (c.comp || 0);
+        return acc + (Number(c.deb) || 0) + (Number(c.comp) || 0);
       }, 0);
-      return daysSum + (g.extraScores[stuId] || 0);
+      return daysSum + (Number(g.extraScores[stuId]) || 0);
     }
 
     function getLevelInfo(pts) {
@@ -1155,8 +1121,8 @@
       tbody.innerHTML = g.students.map((stu) => {
         ensureStudent(stu.id);
         const weekPts = getWeekTotal(stu.id);
-        const monthPts = g.monthScores[stu.id] || 0;
-        const extraPts = g.extraScores[stu.id] || 0;
+        const monthPts = Number(g.monthScores[stu.id]) || 0;
+        const extraPts = Number(g.extraScores[stu.id]) || 0;
         const lvl = getLevelInfo(Math.max(weekPts, monthPts));
 
         const dayColsHtml = evalDates.map((ed) => {
@@ -1250,11 +1216,11 @@
         let debSum = 0;
         let compSum = 0;
         EVAL_COLUMNS.forEach((col) => {
-          debSum += g.weekScores[stu.id][col.key]?.deb || 0;
-          compSum += g.weekScores[stu.id][col.key]?.comp || 0;
+          debSum += Number(g.weekScores[stu.id][col.key]?.deb) || 0;
+          compSum += Number(g.weekScores[stu.id][col.key]?.comp) || 0;
         });
-        const extraSum = g.extraScores[stu.id] || 0;
-        const totalMes = g.monthScores[stu.id] || 0;
+        const extraSum = Number(g.extraScores[stu.id]) || 0;
+        const totalMes = Number(g.monthScores[stu.id]) || 0;
         return { stu, debSum, compSum, extraSum, totalMes };
       }).sort((a, b) => b.totalMes - a.totalMes);
 
@@ -1299,8 +1265,8 @@
 
       const rows = g.students.map((stu) => {
         ensureStudent(stu.id);
-        const prev = g.pastMonthsScores[stu.id] || 0;
-        const curr = g.monthScores[stu.id] || 0;
+        const prev = Number(g.pastMonthsScores[stu.id]) || 0;
+        const curr = Number(g.monthScores[stu.id]) || 0;
         const total = prev + curr;
         return { stu, prev, curr, total };
       }).sort((a, b) => b.total - a.total);
@@ -1534,7 +1500,7 @@
           g.students.forEach((stu) => {
             ensureStudent(stu.id);
             const wPts = getWeekTotal(stu.id);
-            g.monthScores[stu.id] = (g.monthScores[stu.id] || 0) - wPts;
+            g.monthScores[stu.id] = (Number(g.monthScores[stu.id]) || 0) - wPts;
             g.weekScores[stu.id] = emptyWeekScores();
             g.extraScores[stu.id] = 0;
           });
@@ -1557,8 +1523,9 @@
           currentRec.weekScores = g.weekScores;
           currentRec.extraScores = g.extraScores;
 
-          const [y, m, d] = (g.weekMonday || "2026-12-07").split("-").map(Number);
-          const nextMon = new Date(y, (m || 12) - 1, (d || 7) + 7);
+          const fallbackMonday = formatISO(getMondayOfWeek(new Date()));
+          const [y, m, d] = (g.weekMonday || fallbackMonday).split("-").map(Number);
+          const nextMon = new Date(y, (m || 1) - 1, (d || 1) + 7);
           const iso = formatISO(nextMon);
           const nextLabel = `Semana L–V (${iso})`;
           const nextRec = ensureWeekRecord(g, iso, nextLabel);
@@ -1584,7 +1551,7 @@
           const g = getGroup();
           g.students.forEach((stu) => {
             ensureStudent(stu.id);
-            g.pastMonthsScores[stu.id] = (g.pastMonthsScores[stu.id] || 0) + (g.monthScores[stu.id] || 0);
+            g.pastMonthsScores[stu.id] = (Number(g.pastMonthsScores[stu.id]) || 0) + (Number(g.monthScores[stu.id]) || 0);
             g.monthScores[stu.id] = 0;
             g.weekScores[stu.id] = emptyWeekScores();
             g.extraScores[stu.id] = 0;
@@ -1620,18 +1587,25 @@
       showToast(`Todos los puntos de ${getGroupKey()} puestos a 0`, "success");
     }
 
-    // Calendario L–V
+    // Calendario L–V (siempre inicia en el mes actual real, salvo que la semana activa sea de otro mes)
     function openCalendarModal() {
       const g = getGroup();
-      const refDate = g.weekMonday ? new Date(`${g.weekMonday}T12:00:00`) : new Date();
-      if (!g.weekMonday) {
-        const now = new Date();
-        calYear = now.getFullYear();
-        calMonth = now.getMonth();
-      } else {
-        calYear = Number.isFinite(refDate.getFullYear()) ? refDate.getFullYear() : new Date().getFullYear();
-        calMonth = Number.isFinite(refDate.getMonth()) ? refDate.getMonth() : new Date().getMonth();
+      const now = new Date();
+      const currentMondayISO = formatISO(getMondayOfWeek(now));
+      let targetYear = now.getFullYear();
+      let targetMonth = now.getMonth();
+
+      if (g.weekMonday && g.weekMonday !== currentMondayISO) {
+        const parts = g.weekMonday.split("-").map(Number);
+        if (parts.length === 3 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) && Number.isFinite(parts[2])) {
+          const selectedDate = new Date(parts[0], parts[1] - 1, parts[2]);
+          targetYear = selectedDate.getFullYear();
+          targetMonth = selectedDate.getMonth();
+        }
       }
+
+      calYear = targetYear;
+      calMonth = targetMonth;
       renderCalendarModal();
       const modal = document.getElementById("calendar-modal");
       modal.classList.remove("hidden");
@@ -1808,7 +1782,6 @@
       isApplyingRemoteState = false;
     };
 
-    // Render inicial seguro
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => safeRun(() => renderAll()), { once: true });
     } else {
@@ -1884,7 +1857,15 @@
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const db = getFirestore(app);
-      ligaDocRef = doc(db, "liga_pae", "estado_5e_6e");
+      ligaDocRef = doc(
+        db,
+        "artifacts",
+        "la-liga-del-estudio",
+        "public",
+        "data",
+        "clases",
+        "aula_MariAyKankeL10_pae_5e_6e"
+      );
       const updateBadge = window.setStorageBadge || function () {};
 
       onAuthStateChanged(auth, (user) => {
