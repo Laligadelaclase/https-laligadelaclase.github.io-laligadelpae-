@@ -6,9 +6,15 @@
   <title>Liga PAE · 5è y 6è</title>
   <meta property="og:title" content="Liga PAE · 5è y 6è" />
   <meta name="twitter:title" content="Liga PAE · 5è y 6è" />
-  <meta property="og:description" content="Seguimiento semanal (Lunes y Miércoles) y clasificaciones de Liga PAE para 5è y 6è" />
+  <meta name="twitter:description" content="Seguimiento semanal (Lunes y Miércoles) y clasificaciones de Liga PAE para 5è y 6è" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Liga PAE" />
+  <meta name="theme-color" content="#059669" />
   <link id="mobile-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
   <link id="mobile-favicon-icon" rel="icon" type="image/png" sizes="192x192" href="" />
+  <link id="mobile-icon-512" rel="icon" type="image/png" sizes="512x512" href="" />
   <link id="app-manifest-link" rel="manifest" href="" />
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1077,21 +1083,79 @@
 
     function syncIconsAndManifest() {
       try {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#059669"/><text x="96" y="116" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff" text-anchor="middle">PAE</text></svg>`;
-        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        // Genera un PNG en canvas para máxima compatibilidad en iOS y Android al añadir a pantalla de inicio
+        let iconUrl = "";
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            const grad = ctx.createLinearGradient(0, 0, 512, 512);
+            grad.addColorStop(0, "#059669");
+            grad.addColorStop(0.5, "#0d9488");
+            grad.addColorStop(1, "#0e7490");
+
+            const r = 112;
+            ctx.beginPath();
+            ctx.moveTo(r, 0);
+            ctx.lineTo(512 - r, 0);
+            ctx.quadraticCurveTo(512, 0, 512, r);
+            ctx.lineTo(512, 512 - r);
+            ctx.quadraticCurveTo(512, 512, 512 - r, 512);
+            ctx.lineTo(r, 512);
+            ctx.quadraticCurveTo(0, 512, 0, 512 - r);
+            ctx.lineTo(0, r);
+            ctx.quadraticCurveTo(0, 0, r, 0);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.fillStyle = "#fcd34d";
+            ctx.beginPath();
+            ctx.moveTo(256, 92);
+            ctx.lineTo(318, 118);
+            ctx.lineTo(318, 174);
+            ctx.quadraticCurveTo(318, 224, 256, 250);
+            ctx.quadraticCurveTo(194, 224, 194, 174);
+            ctx.lineTo(194, 118);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 138px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("PAE", 256, 344);
+
+            iconUrl = canvas.toDataURL("image/png");
+          }
+        } catch (_) {}
+
+        if (!iconUrl) {
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#059669"/><text x="96" y="116" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff" text-anchor="middle">PAE</text></svg>`;
+          iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        }
+
         const appleIcon = document.getElementById("mobile-apple-icon");
         const favIcon = document.getElementById("mobile-favicon-icon");
+        const icon512 = document.getElementById("mobile-icon-512");
         if (appleIcon) appleIcon.href = iconUrl;
         if (favIcon) favIcon.href = iconUrl;
+        if (icon512) icon512.href = iconUrl;
 
         const manifestObj = {
-          name: `Liga PAE · ${getGroupKey()}`,
-          short_name: `PAE ${getGroupKey()}`,
+          name: "Liga PAE · 5è y 6è",
+          short_name: "Liga PAE",
           start_url: "./",
+          scope: "./",
           display: "standalone",
           background_color: "#f8fafc",
           theme_color: "#059669",
-          icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+            { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          ]
         };
         const link = document.getElementById("app-manifest-link");
         if (link) {
