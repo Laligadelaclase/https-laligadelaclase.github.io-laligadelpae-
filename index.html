@@ -72,7 +72,6 @@
         <!-- Escudo Fijo PAE, Pestañas de Grupo (5è / 6è) y Semana -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <!-- Escudo fijo PAE -->
             <div id="app-logo-container"
                  title="Liga PAE"
                  class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white flex items-center justify-center shadow-xs shrink-0 border border-emerald-700/30 select-none">
@@ -87,7 +86,6 @@
                 <h1 class="font-display text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
                   Liga PAE
                 </h1>
-                <!-- Pestañas de Grupo: 5è y 6è -->
                 <div role="tablist" aria-label="Grupos 5è y 6è" class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
                   <button type="button" id="btn-group-5e" onclick="safeRun(() => switchGroup('5e'))"
                           class="px-2.5 py-0.5 rounded-lg text-xs font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
@@ -168,7 +166,7 @@
   <!-- Contenido Principal -->
   <main class="max-w-[1680px] mx-auto px-2 sm:px-5 lg:px-7 py-3.5 flex-1 w-full">
 
-    <!-- VISTA 1: REGISTRO SEMANAL (Columnas Lunes y Miércoles con subcolumnas Deberes y Comportamiento) -->
+    <!-- VISTA 1: REGISTRO SEMANAL -->
     <section id="view-daily" class="space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
@@ -592,7 +590,7 @@
     let calMonth = new Date().getMonth();
     let isApplyingRemoteState = false;
     let memoryFallbackState = null;
-    // Identificador único de este dispositivo para trabajar en paralelo sin bloquear ni pisar a otros
+
     const DEVICE_ID = (() => {
       try {
         const key = "liga_pae_device_id_v1";
@@ -745,12 +743,64 @@
       return group.weeksByMonday[targetMonday];
     }
 
+    function computeWeekPointsForStudent(wk, stuId) {
+      if (!wk) return 0;
+      const ws = wk.weekScores?.[stuId] || emptyWeekScores();
+      const daysSum = EVAL_COLUMNS.reduce((acc, col) => {
+        const c = ws[col.key] || { deb: 0, comp: 0 };
+        return acc + (Number(c.deb) || 0) + (Number(c.comp) || 0);
+      }, 0);
+      return daysSum + (Number(wk.extraScores?.[stuId]) || 0);
+    }
+
+    // Calcula el total del mes sumando todas las semanas guardadas del mes activo (más ajuste manual si existiera)
+    function recalculateGroupMonthScores(group, activeMondayISO = null) {
+      if (!group) return;
+      if (!group.monthScores || typeof group.monthScores !== "object") group.monthScores = {};
+      if (!group.monthAdjustments || typeof group.monthAdjustments !== "object") group.monthAdjustments = {};
+
+      const refISO = activeMondayISO || group.weekMonday || formatISO(getMondayOfWeek(new Date()));
+      const [ry, rm] = refISO.split("-").map(Number);
+      const refYear = Number.isFinite(ry) ? ry : new Date().getFullYear();
+      const refMonth = Number.isFinite(rm) ? rm : new Date().getMonth() + 1;
+
+      const weeksObj = group.weeksByMonday && typeof group.weeksByMonday === "object"
+        ? group.weeksByMonday
+        : {};
+
+      const monthWeekKeys = Object.keys(weeksObj).filter((wkKey) => {
+        const [wy, wm] = String(wkKey).split("-").map(Number);
+        return wy === refYear && wm === refMonth;
+      });
+
+      if (!monthWeekKeys.includes(refISO)) {
+        monthWeekKeys.push(refISO);
+      }
+
+      (group.students || []).forEach((stu) => {
+        const stuId = stu.id;
+        let weeksSum = 0;
+        monthWeekKeys.forEach((wkKey) => {
+          const wk = wkKey === refISO
+            ? {
+                weekScores: group.weekScores || weeksObj[wkKey]?.weekScores || {},
+                extraScores: group.extraScores || weeksObj[wkKey]?.extraScores || {}
+              }
+            : weeksObj[wkKey];
+          weeksSum += computeWeekPointsForStudent(wk, stuId);
+        });
+        const adj = Number(group.monthAdjustments[stuId]) || 0;
+        group.monthScores[stuId] = weeksSum + adj;
+      });
+    }
+
     function createGroupState(groupKey, mondayISO) {
       const roster = ROSTERS[groupKey] || [];
       const students = roster.map((name) => ({ id: uid(groupKey), name }));
       const weekScores = {};
       const extraScores = {};
       const monthScores = {};
+      const monthAdjustments = {};
       const pastMonthsScores = {};
       const weekLabel = `Semana L–V (${mondayISO})`;
 
@@ -758,6 +808,7 @@
         weekScores[s.id] = emptyWeekScores();
         extraScores[s.id] = 0;
         monthScores[s.id] = 0;
+        monthAdjustments[s.id] = 0;
         pastMonthsScores[s.id] = 0;
       });
 
@@ -768,6 +819,7 @@
         weekScores,
         extraScores,
         monthScores,
+        monthAdjustments,
         pastMonthsScores,
         weeksByMonday: {
           [mondayISO]: {
@@ -784,7 +836,9 @@
       const merged = { ...baseGroup, ...(rawGroup || {}) };
       const mondayISO = merged.weekMonday || baseGroup.weekMonday;
       merged.weekMonday = mondayISO;
-
+      if (!merged.monthAdjustments || typeof merged.monthAdjustments !== "object") {
+        merged.monthAdjustments = {};
+      }
       if (!merged.weeksByMonday || typeof merged.weeksByMonday !== "object") {
         merged.weeksByMonday = {};
       }
@@ -801,6 +855,7 @@
       merged.weekLabel = activeWeek.weekLabel || merged.weekLabel || `Semana L–V (${mondayISO})`;
       merged.weekScores = activeWeek.weekScores || {};
       merged.extraScores = activeWeek.extraScores || {};
+      recalculateGroupMonthScores(merged, mondayISO);
       return merged;
     }
 
@@ -849,6 +904,7 @@
       const rec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
       g.weekMonday = rec.weekMonday;
       g.weekLabel = rec.weekLabel;
+      recalculateGroupMonthScores(g, g.weekMonday);
       return g;
     }
 
@@ -862,6 +918,8 @@
       g.weekScores = rec.weekScores;
       g.extraScores = rec.extraScores;
       if (typeof g.monthScores[stuId] !== "number") g.monthScores[stuId] = 0;
+      if (!g.monthAdjustments || typeof g.monthAdjustments !== "object") g.monthAdjustments = {};
+      if (typeof g.monthAdjustments[stuId] !== "number") g.monthAdjustments[stuId] = 0;
       if (typeof g.pastMonthsScores[stuId] !== "number") g.pastMonthsScores[stuId] = 0;
     }
 
@@ -874,6 +932,8 @@
       rec.extraScores = g.extraScores;
       rec.updatedAt = Date.now();
       rec.updatedBy = DEVICE_ID;
+      recalculateGroupMonthScores(g, g.weekMonday);
+
       state.updatedAt = Date.now();
       state.lastUpdatedBy = DEVICE_ID;
       ["5e", "6e"].forEach((k) => {
@@ -883,6 +943,7 @@
           wk.weekLabel = grp.weekLabel || `Semana L–V (${grp.weekMonday})`;
           wk.weekScores = grp.weekScores || {};
           wk.extraScores = grp.extraScores || {};
+          recalculateGroupMonthScores(grp, grp.weekMonday);
         }
       });
       window.state = state;
@@ -1013,7 +1074,6 @@
     function switchGroup(groupKey) {
       if (state.activeGroup === groupKey) return;
       state.activeGroup = groupKey === "5e" ? "5e" : "6e";
-      // Cambiar de grupo en este dispositivo es local para no sacar a otros dispositivos de su vista
       window.state = state;
       try {
         writeFallbackStorage(JSON.stringify(state));
@@ -1030,7 +1090,7 @@
       const next = cur === 0 ? 10 : cur === 10 ? -10 : 0;
       const diff = next - cur;
       cell.deb = next;
-      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + diff;
+      recalculateGroupMonthScores(g, g.weekMonday);
       playTone(diff >= 0);
       saveState();
       renderDaily();
@@ -1044,7 +1104,7 @@
       const next = cur === 0 ? 5 : cur === 5 ? -5 : 0;
       const diff = next - cur;
       cell.comp = next;
-      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + diff;
+      recalculateGroupMonthScores(g, g.weekMonday);
       playTone(diff >= 0);
       saveState();
       renderDaily();
@@ -1056,7 +1116,7 @@
       const cell = g.weekScores[stuId][dayKey];
       const step = Number(delta) || 0;
       cell.comp = (Number(cell.comp) || 0) + step;
-      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + step;
+      recalculateGroupMonthScores(g, g.weekMonday);
       playTone(step >= 0);
       saveState();
       renderDaily();
@@ -1067,7 +1127,7 @@
       ensureStudent(stuId);
       const step = Number(delta) || 0;
       g.extraScores[stuId] = (Number(g.extraScores[stuId]) || 0) + step;
-      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + step;
+      recalculateGroupMonthScores(g, g.weekMonday);
       playTone(step >= 0);
       saveState();
       renderDaily();
@@ -1076,12 +1136,10 @@
     function getWeekTotal(stuId) {
       const g = getGroup();
       ensureStudent(stuId);
-      const ws = g.weekScores[stuId];
-      const daysSum = EVAL_COLUMNS.reduce((acc, col) => {
-        const c = ws[col.key] || { deb: 0, comp: 0 };
-        return acc + (Number(c.deb) || 0) + (Number(c.comp) || 0);
-      }, 0);
-      return daysSum + (Number(g.extraScores[stuId]) || 0);
+      return computeWeekPointsForStudent(
+        { weekScores: g.weekScores, extraScores: g.extraScores },
+        stuId
+      );
     }
 
     function getLevelInfo(pts) {
@@ -1118,7 +1176,7 @@
           </th>
           <th class="py-2 px-3 font-bold text-center sticky right-0 bg-emerald-50 z-20 border-l border-emerald-200 text-emerald-950 min-w-[108px]" rowspan="2">
             <div>Total Semana</div>
-            <div class="text-[9px] font-semibold normal-case text-emerald-700">Mes: ref.</div>
+            <div class="text-[9px] font-semibold normal-case text-emerald-700">Mes: suma sem.</div>
           </th>
         </tr>
         <tr class="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-wider border-b border-slate-200">
@@ -1451,6 +1509,10 @@
         if (rawMonth !== "") {
           const monthVal = parseInt(rawMonth, 10);
           if (Number.isFinite(monthVal)) {
+            recalculateGroupMonthScores(g, g.weekMonday);
+            const currentSum = Number(g.monthScores[id]) || 0;
+            if (!g.monthAdjustments || typeof g.monthAdjustments !== "object") g.monthAdjustments = {};
+            g.monthAdjustments[id] = (Number(g.monthAdjustments[id]) || 0) + (monthVal - currentSum);
             g.monthScores[id] = monthVal;
           }
         }
@@ -1482,6 +1544,7 @@
         delete g.weekScores[stuId];
         delete g.extraScores[stuId];
         delete g.monthScores[stuId];
+        if (g.monthAdjustments) delete g.monthAdjustments[stuId];
         delete g.pastMonthsScores[stuId];
         saveState();
         renderAll();
@@ -1516,16 +1579,15 @@
     function confirmZeroCurrentWeek() {
       openConfirmModal(
         "Poner semana actual a 0",
-        "Se restarán los puntos de la semana actual del mes y se pondrán a 0 los registros semanales y extra.",
+        "Se pondrán a 0 los registros semanales y extra de la semana actual y se actualizará el mes.",
         () => {
           const g = getGroup();
           g.students.forEach((stu) => {
             ensureStudent(stu.id);
-            const wPts = getWeekTotal(stu.id);
-            g.monthScores[stu.id] = (Number(g.monthScores[stu.id]) || 0) - wPts;
             g.weekScores[stu.id] = emptyWeekScores();
             g.extraScores[stu.id] = 0;
           });
+          recalculateGroupMonthScores(g, g.weekMonday);
           saveState();
           renderAll();
           showToast("Puntos de la semana actual puestos a 0", "info");
@@ -1536,7 +1598,7 @@
     function confirmStartNewWeek() {
       openConfirmModal(
         "Iniciar nueva semana",
-        "Se avanzará a la siguiente semana L–V conservando las puntuaciones de cada semana, el acumulado del mes y la clasificación general.",
+        "Se avanzará a la siguiente semana L–V conservando las puntuaciones de cada semana y recalculando el mes.",
         () => {
           const g = getGroup();
           const currentRec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
@@ -1557,6 +1619,7 @@
           g.weekScores = nextRec.weekScores;
           g.extraScores = nextRec.extraScores;
           g.students.forEach((stu) => ensureStudent(stu.id));
+          recalculateGroupMonthScores(g, g.weekMonday);
 
           saveState();
           renderAll();
@@ -1571,13 +1634,25 @@
         "Los puntos del mes actual pasarán a 'Meses Anteriores' y el mes actual y la semana comenzarán en 0.",
         () => {
           const g = getGroup();
+          recalculateGroupMonthScores(g, g.weekMonday);
           g.students.forEach((stu) => {
             ensureStudent(stu.id);
             g.pastMonthsScores[stu.id] = (Number(g.pastMonthsScores[stu.id]) || 0) + (Number(g.monthScores[stu.id]) || 0);
             g.monthScores[stu.id] = 0;
+            g.monthAdjustments[stu.id] = 0;
             g.weekScores[stu.id] = emptyWeekScores();
             g.extraScores[stu.id] = 0;
           });
+          if (g.weeksByMonday && typeof g.weeksByMonday === "object") {
+            const [ry, rm] = String(g.weekMonday).split("-").map(Number);
+            Object.keys(g.weeksByMonday).forEach((wkKey) => {
+              const [wy, wm] = String(wkKey).split("-").map(Number);
+              if (wy === ry && wm === rm) {
+                g.weeksByMonday[wkKey].weekScores = {};
+                g.weeksByMonday[wkKey].extraScores = {};
+              }
+            });
+          }
           saveState();
           renderAll();
           showToast("Mes cerrado y acumulado en Clasificación General", "success");
@@ -1597,11 +1672,18 @@
 
     function forceZeroNow() {
       const g = getGroup();
+      g.weeksByMonday = {
+        [g.weekMonday]: createWeekRecord(g.weekMonday, g.weekLabel || `Semana L–V (${g.weekMonday})`)
+      };
+      g.weekScores = g.weeksByMonday[g.weekMonday].weekScores;
+      g.extraScores = g.weeksByMonday[g.weekMonday].extraScores;
+      g.monthAdjustments = {};
       g.students.forEach((stu) => {
         ensureStudent(stu.id);
         g.weekScores[stu.id] = emptyWeekScores();
         g.extraScores[stu.id] = 0;
         g.monthScores[stu.id] = 0;
+        g.monthAdjustments[stu.id] = 0;
         g.pastMonthsScores[stu.id] = 0;
       });
       saveState();
@@ -1609,7 +1691,6 @@
       showToast(`Todos los puntos de ${getGroupKey()} puestos a 0`, "success");
     }
 
-    // Calendario L–V (siempre inicia en el mes actual real, salvo que la semana activa sea de otro mes)
     function openCalendarModal() {
       const g = getGroup();
       const now = new Date();
@@ -1701,12 +1782,12 @@
       const defaultLabel = `Semana ${weekNum} (${iso})`;
       const targetRec = ensureWeekRecord(g, iso, defaultLabel);
 
-      // Cada dispositivo puede consultar o trabajar en la semana que elija sin forzar a los demás
       g.weekMonday = iso;
       g.weekLabel = targetRec.weekLabel || defaultLabel;
       g.weekScores = targetRec.weekScores;
       g.extraScores = targetRec.extraScores;
       g.students.forEach((stu) => ensureStudent(stu.id));
+      recalculateGroupMonthScores(g, g.weekMonday);
 
       window.state = state;
       try {
@@ -1717,7 +1798,6 @@
       showToast(`Semana activa en este dispositivo: ${g.weekLabel}`, "success");
     }
 
-    // Exportación CSV
     function exportCSV() {
       const g = getGroup();
       const gKey = getGroupKey();
@@ -1777,7 +1857,6 @@
       });
     });
 
-    // Fusiona los datos de alumnos, semanas y meses de dos estados para trabajo simultáneo entre dispositivos
     function mergeGroupDataSimultaneous(localGrp, remoteGrp, fallbackGrp) {
       const a = localGrp || fallbackGrp;
       const b = remoteGrp || fallbackGrp;
@@ -1868,19 +1947,18 @@
         mergedWeeks[currentMonday] = createWeekRecord(currentMonday, a.weekLabel || b.weekLabel);
       }
 
-      const monthScores = {
-        ...remapScoreMap(secondary.monthScores, false),
-        ...remapScoreMap(primary.monthScores, false)
+      const monthAdjustments = {
+        ...remapScoreMap(secondary.monthAdjustments, false),
+        ...remapScoreMap(primary.monthAdjustments, false)
       };
       const pastMonthsScores = {
         ...remapScoreMap(secondary.pastMonthsScores, false),
         ...remapScoreMap(primary.pastMonthsScores, false)
       };
 
-      return {
+      const resultGroup = {
         ...fallbackGrp,
         ...primary,
-        // Conserva la vista local (grupo y semana seleccionados en este dispositivo)
         activeGroup: undefined,
         weekMonday: a.weekMonday || fallbackGrp.weekMonday,
         weekLabel: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday]?.weekLabel || a.weekLabel,
@@ -1888,9 +1966,12 @@
         weeksByMonday: mergedWeeks,
         weekScores: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday].weekScores,
         extraScores: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday].extraScores,
-        monthScores,
+        monthAdjustments,
+        monthScores: {},
         pastMonthsScores
       };
+      recalculateGroupMonthScores(resultGroup, resultGroup.weekMonday);
+      return resultGroup;
     }
 
     window.applyRemoteStateFromFirebase = function (remote) {
@@ -1917,6 +1998,7 @@
         const rec = ensureWeekRecord(grp, grp.weekMonday, grp.weekLabel);
         grp.weekScores = rec.weekScores;
         grp.extraScores = rec.extraScores;
+        recalculateGroupMonthScores(grp, grp.weekMonday);
       });
       state = merged;
       window.state = merged;
