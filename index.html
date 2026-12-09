@@ -332,8 +332,28 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="font-display text-base font-bold text-slate-800">Clasificación del Mes (<span id="monthlyTableGroup">6è</span>)</h3>
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-display text-base font-bold text-slate-800">Clasificación del Mes (<span id="monthlyTableGroup">6è</span>)</h3>
+            <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-1.5 py-1">
+              <button type="button" onclick="safeRun(() => shiftMonthlyViewMonth(-1))" title="Mes anterior"
+                      class="px-2 py-0.5 rounded-lg hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-chevron-left"></i>
+              </button>
+              <select id="monthly-month-select" onchange="safeRun(() => handleMonthlyMonthSelect(this.value))"
+                      title="Consultar un mes guardado"
+                      class="text-xs font-bold text-slate-800 bg-transparent outline-none px-1 cursor-pointer capitalize">
+              </select>
+              <button type="button" onclick="safeRun(() => shiftMonthlyViewMonth(1))" title="Mes siguiente"
+                      class="px-2 py-0.5 rounded-lg hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+              <button type="button" onclick="safeRun(() => resetMonthlyViewMonthToActive())"
+                      class="ml-1 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold cursor-pointer">
+                Mes actual
+              </button>
+            </div>
+          </div>
           <span class="text-xs font-semibold text-slate-500">Objetivo mínimo: 130p</span>
         </div>
         <div class="overflow-x-auto">
@@ -594,6 +614,8 @@
     let pendingConfirmCallback = null;
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
+    let monthlyViewYear = null;
+    let monthlyViewMonth = null;
     let isApplyingRemoteState = false;
     let memoryFallbackState = null;
 
@@ -750,92 +772,256 @@
           targetMonday,
           weekLabel || `Semana L–V (${targetMonday})`
         );
-      }
-      const rec = group.weeksByMonday[targetMonday];
-      rec.weekMonday = targetMonday;
-      rec.weekScores = cloneWeekScoresMap(rec.weekScores);
-      rec.extraScores = cloneExtraScoresMap(rec.extraScores);
-      if (typeof rec.weekLabel !== "string" || !rec.weekLabel.trim()) {
-        rec.weekLabel = weekLabel || group.weekLabel || `Semana L–V (${targetMonday})`;
-      }
-      group.weekScores = rec.weekScores;
-      group.extraScores = rec.extraScores;
-      return rec;
-    }
-
-    function getWeekRecord(group, mondayISO, createIfMissing = false) {
-      const fallbackMonday = formatISO(getMondayOfWeek(new Date()));
-      const targetMonday = mondayISO || group.weekMonday || fallbackMonday;
-      if (!group.weeksByMonday || typeof group.weeksByMonday !== "object") {
-        group.weeksByMonday = {};
-      }
-      if (!group.weeksByMonday[targetMonday]) {
-        if (!createIfMissing) return null;
-        group.weeksByMonday[targetMonday] = createWeekRecord(
-          targetMonday,
-          group.weekLabel || `Semana L–V (${targetMonday})`
-        );
+      } else {
+        const rec = group.weeksByMonday[targetMonday];
+        rec.weekMonday = targetMonday;
+        if (weekLabel && !rec.weekLabel) rec.weekLabel = weekLabel;
+        if (!rec.weekScores || typeof rec.weekScores !== "object") rec.weekScores = {};
+        if (!rec.extraScores || typeof rec.extraScores !== "object") rec.extraScores = {};
       }
       return group.weeksByMonday[targetMonday];
     }
 
-    function computeWeekPointsForStudent(wk, stuId) {
-      if (!wk) return 0;
-      const ws = wk.weekScores?.[stuId] || emptyWeekScores();
-      const daysSum = EVAL_COLUMNS.reduce((acc, col) => {
-        const c = ws[col.key] || { deb: 0, comp: 0 };
-        return acc + (Number(c.deb) || 0) + (Number(c.comp) || 0);
-      }, 0);
-      return daysSum + (Number(wk.extraScores?.[stuId]) || 0);
+    function parseWeekMondayDate(mondayISO) {
+      if (!mondayISO) return null;
+      const parts = String(mondayISO).split("-").map(Number);
+      if (parts.length !== 3 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1]) || !Number.isFinite(parts[2])) {
+        return null;
+      }
+      return new Date(parts[0], parts[1] - 1, parts[2]);
     }
 
-    // Calcula el total del mes sumando todas las semanas guardadas del mes activo (incluida la primera semana)
-    function recalculateGroupMonthScores(group, activeMondayISO = null) {
-      if (!group) return;
-      if (!group.monthScores || typeof group.monthScores !== "object") group.monthScores = {};
-      if (!group.monthAdjustments || typeof group.monthAdjustments !== "object") group.monthAdjustments = {};
+    function getWeekRecord(group, mondayISO, createIfMissing = false) {
+      const targetMonday = mondayISO || group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
+      if (!group?.weeksByMonday || typeof group.weeksByMonday !== "object") {
+        if (createIfMissing && group) {
+          return ensureWeekRecord(group, targetMonday);
+        }
+        return null;
+      }
+      if (group.weeksByMonday[targetMonday]) {
+        return group.weeksByMonday[targetMonday];
+      }
+      if (createIfMissing) {
+        return ensureWeekRecord(group, targetMonday);
+      }
+      return null;
+    }
 
-      const refISO = activeMondayISO || group.weekMonday || formatISO(getMondayOfWeek(new Date()));
-      const [ry, rm] = String(refISO).split("-").map(Number);
-      const refYear = Number.isFinite(ry) ? ry : new Date().getFullYear();
-      const refMonth = Number.isFinite(rm) ? rm : new Date().getMonth() + 1;
+    function computeWeekPointsForStudent(weekRec, stuId) {
+      if (!weekRec || typeof weekRec !== "object") return 0;
+      const dayMap = weekRec.weekScores?.[stuId] || {};
+      const lDeb = Number(dayMap.l?.deb) || 0;
+      const lComp = Number(dayMap.l?.comp) || 0;
+      const xDeb = Number(dayMap.x?.deb) || 0;
+      const xComp = Number(dayMap.x?.comp) || 0;
+      const extra = Number(weekRec.extraScores?.[stuId]) || 0;
+      return lDeb + lComp + xDeb + xComp + extra;
+    }
 
-      const weeksObj = group.weeksByMonday && typeof group.weeksByMonday === "object"
+    function computeMonthPointsForStudent(group, stuId, referenceMondayISO = null) {
+      const refISO = referenceMondayISO || group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
+      const baseRef = parseWeekMondayDate(refISO) || getMondayOfWeek(new Date());
+      const refYear = baseRef.getFullYear();
+      const refMonth = baseRef.getMonth();
+
+      const weekKeys = getMonthWeekKeysForGroup(group, refISO);
+      let debSum = 0;
+      let compSum = 0;
+      let extraSum = 0;
+
+      weekKeys.forEach((wkKey) => {
+        const snap = getWeekSnapshotForCalculation(group, wkKey);
+        if (!snap) return;
+        const monDate = parseWeekMondayDate(wkKey);
+        const stuDays = snap.weekScores?.[stuId] || {};
+
+        EVAL_COLUMNS.forEach((col) => {
+          if (!monDate) return;
+          const dayDate = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + col.dayOffset);
+          if (dayDate.getFullYear() === refYear && dayDate.getMonth() === refMonth) {
+            const cell = stuDays[col.key] || {};
+            debSum += Number(cell.deb) || 0;
+            compSum += Number(cell.comp) || 0;
+          }
+        });
+
+        const monBelongsToMonth = monDate && monDate.getFullYear() === refYear && monDate.getMonth() === refMonth;
+        const anyEvalInMonth = monDate && EVAL_COLUMNS.some((col) => {
+          const d = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + col.dayOffset);
+          return d.getFullYear() === refYear && d.getMonth() === refMonth;
+        });
+        if (monBelongsToMonth || anyEvalInMonth) {
+          extraSum += Number(snap.extraScores?.[stuId]) || 0;
+        }
+      });
+
+      const total = debSum + compSum + extraSum;
+      return { debSum, compSum, extraSum, total };
+    }
+
+    function getMonthKey(year, month) {
+      return `${year}-${String(month + 1).padStart(2, "0")}`;
+    }
+
+    function formatMonthTitle(year, month) {
+      const months = [
+        "enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+      ];
+      return `${months[month] || ""} ${year}`.trim();
+    }
+
+    function getActiveMonthlyReference(group) {
+      const activeMondayISO = group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
+      const activeDate = parseWeekMondayDate(activeMondayISO) || getMondayOfWeek(new Date());
+      const activeYear = activeDate.getFullYear();
+      const activeMonth = activeDate.getMonth();
+
+      if (typeof monthlyViewYear === "number" && typeof monthlyViewMonth === "number") {
+        if (monthlyViewYear === activeYear && monthlyViewMonth === activeMonth) {
+          return {
+            year: activeYear,
+            month: activeMonth,
+            referenceMondayISO: activeMondayISO,
+            isActiveMonth: true
+          };
+        }
+        const day15ISO = `${monthlyViewYear}-${String(monthlyViewMonth + 1).padStart(2, "0")}-15`;
+        const refMonISO = formatISO(getMondayOfWeek(new Date(monthlyViewYear, monthlyViewMonth, 15)));
+        return {
+          year: monthlyViewYear,
+          month: monthlyViewMonth,
+          referenceMondayISO: refMonISO || day15ISO,
+          isActiveMonth: false
+        };
+      }
+
+      return {
+        year: activeYear,
+        month: activeMonth,
+        referenceMondayISO: activeMondayISO,
+        isActiveMonth: true
+      };
+    }
+
+    function populateMonthlyMonthSelector(group, selectedYear, selectedMonth) {
+      const sel = document.getElementById("monthly-month-select");
+      if (!sel) return;
+
+      const optionsMap = new Map();
+      const activeMondayISO = group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
+      const activeDate = parseWeekMondayDate(activeMondayISO) || getMondayOfWeek(new Date());
+      const activeKey = getMonthKey(activeDate.getFullYear(), activeDate.getMonth());
+      optionsMap.set(activeKey, { year: activeDate.getFullYear(), month: activeDate.getMonth() });
+
+      const weeksObj = group?.weeksByMonday && typeof group.weeksByMonday === "object"
+        ? group.weeksByMonday
+        : {};
+      Object.keys(weeksObj).forEach((wkKey) => {
+        const monDate = parseWeekMondayDate(wkKey);
+        if (!monDate) return;
+        EVAL_COLUMNS.forEach((col) => {
+          const dayDate = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + col.dayOffset);
+          const k = getMonthKey(dayDate.getFullYear(), dayDate.getMonth());
+          if (!optionsMap.has(k)) {
+            optionsMap.set(k, { year: dayDate.getFullYear(), month: dayDate.getMonth() });
+          }
+        });
+      });
+
+      const selectedKey = getMonthKey(selectedYear, selectedMonth);
+      if (!optionsMap.has(selectedKey)) {
+        optionsMap.set(selectedKey, { year: selectedYear, month: selectedMonth });
+      }
+
+      const sorted = Array.from(optionsMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      sel.innerHTML = sorted.map(([key, info]) => {
+        const isCurrent = key === activeKey ? " (Actual)" : "";
+        return `<option value="${key}" ${key === selectedKey ? "selected" : ""}>${escapeHtml(formatMonthTitle(info.year, info.month) + isCurrent)}</option>`;
+      }).join("");
+    }
+
+    function handleMonthlyMonthSelect(val) {
+      const parts = String(val || "").split("-").map(Number);
+      if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+        monthlyViewYear = parts[0];
+        monthlyViewMonth = parts[1] - 1;
+        renderMonthly();
+      }
+    }
+
+    function shiftMonthlyViewMonth(delta) {
+      const g = getGroup();
+      const curRef = getActiveMonthlyReference(g);
+      const next = new Date(curRef.year, curRef.month + delta, 1);
+      monthlyViewYear = next.getFullYear();
+      monthlyViewMonth = next.getMonth();
+      renderMonthly();
+    }
+
+    function resetMonthlyViewMonthToActive() {
+      monthlyViewYear = null;
+      monthlyViewMonth = null;
+      renderMonthly();
+    }
+
+    // Devuelve las semanas que contienen al menos un día evaluado dentro del mes calendario (1 al 30/31)
+    function getMonthWeekKeysForGroup(group, referenceMondayISO = null) {
+      const refISO = referenceMondayISO || group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
+      const baseRef = parseWeekMondayDate(refISO) || getMondayOfWeek(new Date());
+
+      const refYear = baseRef.getFullYear();
+      const refMonth = baseRef.getMonth();
+
+      const weeksObj = group?.weeksByMonday && typeof group.weeksByMonday === "object"
         ? group.weeksByMonday
         : {};
 
-      // Incluye todas las semanas cuyo lunes o alguno de sus días L-V pertenezca al mes activo
-      const monthWeekKeys = Object.keys(weeksObj).filter((wkKey) => {
-        const parts = String(wkKey).split("-").map(Number);
-        if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return false;
-        const monDate = new Date(parts[0], parts[1] - 1, parts[2]);
-        const friDate = new Date(parts[0], parts[1] - 1, parts[2] + 4);
-        const matchesMonday = monDate.getFullYear() === refYear && (monDate.getMonth() + 1) === refMonth;
-        const matchesFriday = friDate.getFullYear() === refYear && (friDate.getMonth() + 1) === refMonth;
-        return matchesMonday || matchesFriday;
+      const matched = Object.keys(weeksObj).filter((wkKey) => {
+        const monDate = parseWeekMondayDate(wkKey);
+        if (!monDate) return false;
+        return EVAL_COLUMNS.some((col) => {
+          const dayDate = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + col.dayOffset);
+          return dayDate.getFullYear() === refYear && dayDate.getMonth() === refMonth;
+        });
       });
 
-      if (!monthWeekKeys.includes(refISO)) {
-        monthWeekKeys.push(refISO);
+      if (refISO && !matched.includes(refISO)) {
+        matched.push(refISO);
       }
 
-      const uniqueMonthWeeks = Array.from(new Set(monthWeekKeys));
+      return Array.from(new Set(matched)).sort();
+    }
+
+    function getWeekSnapshotForCalculation(group, wkKey) {
+      const weeksObj = group?.weeksByMonday && typeof group.weeksByMonday === "object"
+        ? group.weeksByMonday
+        : {};
+      if (wkKey && wkKey === group?.weekMonday) {
+        return {
+          weekScores: (group.weekScores && Object.keys(group.weekScores).length > 0)
+            ? group.weekScores
+            : (weeksObj[wkKey]?.weekScores || {}),
+          extraScores: (group.extraScores && Object.keys(group.extraScores).length > 0)
+            ? group.extraScores
+            : (weeksObj[wkKey]?.extraScores || {})
+        };
+      }
+      return weeksObj[wkKey] || null;
+    }
+
+    // Calcula el total del mes sumando únicamente los días que caen del día 1 al 30/31 de ese mes
+    function recalculateGroupMonthScores(group, activeMondayISO = null) {
+      if (!group) return;
+      if (!group.monthScores || typeof group.monthScores !== "object") group.monthScores = {};
+
+      const currentWeekKey = group.weekMonday || activeMondayISO;
 
       (group.students || []).forEach((stu) => {
         const stuId = stu.id;
-        let weeksSum = 0;
-        uniqueMonthWeeks.forEach((wkKey) => {
-          const isCurrentActiveWeek = wkKey === (group.weekMonday || refISO);
-          const wk = isCurrentActiveWeek
-            ? {
-                weekScores: group.weekScores || weeksObj[wkKey]?.weekScores || {},
-                extraScores: group.extraScores || weeksObj[wkKey]?.extraScores || {}
-              }
-            : weeksObj[wkKey];
-          weeksSum += computeWeekPointsForStudent(wk, stuId);
-        });
-        const adj = Number(group.monthAdjustments[stuId]) || 0;
-        group.monthScores[stuId] = weeksSum + adj;
+        const breakdown = computeMonthPointsForStudent(group, stuId, currentWeekKey);
+        group.monthScores[stuId] = breakdown.total;
       });
     }
 
@@ -1339,10 +1525,8 @@
     function getWeekTotal(stuId) {
       const g = getGroup();
       ensureStudent(stuId);
-      return computeWeekPointsForStudent(
-        { weekScores: g.weekScores, extraScores: g.extraScores },
-        stuId
-      );
+      const rec = getWeekRecord(g, g.weekMonday, true);
+      return computeWeekPointsForStudent(rec, stuId);
     }
 
     function getLevelInfo(pts) {
@@ -1360,6 +1544,7 @@
     function renderDaily() {
       const g = getGroup();
       const activeRec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+      recalculateGroupMonthScores(g, g.weekMonday);
       const activeWeekScores = activeRec.weekScores || {};
       const activeExtraScores = activeRec.extraScores || {};
       const evalDates = buildEvalDates(g.weekMonday);
@@ -1501,43 +1686,22 @@
       const g = getGroup();
       const gKey = getGroupKey();
       recalculateGroupMonthScores(g, g.weekMonday);
-      document.getElementById("monthlyPodioGroup").textContent = gKey;
-      document.getElementById("monthlyTableGroup").textContent = gKey;
+      const viewRef = getActiveMonthlyReference(g);
+      populateMonthlyMonthSelector(g, viewRef.year, viewRef.month);
+      document.getElementById("monthlyPodioGroup").textContent = `${gKey} · ${formatMonthTitle(viewRef.year, viewRef.month)}`;
+      document.getElementById("monthlyTableGroup").textContent = `${gKey} · ${formatMonthTitle(viewRef.year, viewRef.month)}`;
 
       const rows = g.students.map((stu) => {
         ensureStudent(stu.id);
-        let debSum = 0;
-        let compSum = 0;
-        let extraSum = 0;
-
-        const [ry, rm] = String(g.weekMonday || formatISO(getMondayOfWeek(new Date()))).split("-").map(Number);
-        const weeksObj = g.weeksByMonday && typeof g.weeksByMonday === "object" ? g.weeksByMonday : {};
-        const monthWeekKeys = Array.from(new Set([
-          ...Object.keys(weeksObj).filter((wkKey) => {
-            const parts = String(wkKey).split("-").map(Number);
-            if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return false;
-            const monDate = new Date(parts[0], parts[1] - 1, parts[2]);
-            const friDate = new Date(parts[0], parts[1] - 1, parts[2] + 4);
-            return (monDate.getFullYear() === ry && monDate.getMonth() + 1 === rm) ||
-                   (friDate.getFullYear() === ry && friDate.getMonth() + 1 === rm);
-          }),
-          g.weekMonday
-        ].filter(Boolean)));
-
-        monthWeekKeys.forEach((wkKey) => {
-          const wk = wkKey === g.weekMonday
-            ? { weekScores: g.weekScores, extraScores: g.extraScores }
-            : weeksObj[wkKey];
-          if (!wk) return;
-          EVAL_COLUMNS.forEach((col) => {
-            debSum += Number(wk.weekScores?.[stu.id]?.[col.key]?.deb) || 0;
-            compSum += Number(wk.weekScores?.[stu.id]?.[col.key]?.comp) || 0;
-          });
-          extraSum += Number(wk.extraScores?.[stu.id]) || 0;
-        });
-
-        const totalMes = Number(g.monthScores[stu.id]) || 0;
-        return { stu, debSum, compSum, extraSum, totalMes };
+        const breakdown = computeMonthPointsForStudent(g, stu.id, viewRef.referenceMondayISO);
+        const totalMes = breakdown.total;
+        return {
+          stu,
+          debSum: breakdown.debSum,
+          compSum: breakdown.compSum,
+          extraSum: breakdown.extraSum,
+          totalMes
+        };
       }).sort((a, b) => b.totalMes - a.totalMes);
 
       renderPodium("monthly-podium", rows.map((r) => ({ name: r.stu.name, pts: r.totalMes })));
@@ -1746,11 +1910,14 @@
         if (rawMonth !== "") {
           const monthVal = parseInt(rawMonth, 10);
           if (Number.isFinite(monthVal)) {
+            const rec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+            ensureStudent(id);
             recalculateGroupMonthScores(g, g.weekMonday);
             const currentSum = Number(g.monthScores[id]) || 0;
-            if (!g.monthAdjustments || typeof g.monthAdjustments !== "object") g.monthAdjustments = {};
-            g.monthAdjustments[id] = (Number(g.monthAdjustments[id]) || 0) + (monthVal - currentSum);
-            g.monthScores[id] = monthVal;
+            const delta = monthVal - currentSum;
+            rec.extraScores[id] = (Number(rec.extraScores[id]) || 0) + delta;
+            g.extraScores[id] = rec.extraScores[id];
+            recalculateGroupMonthScores(g, g.weekMonday);
           }
         }
         if (rawPast !== "") {
@@ -1931,16 +2098,16 @@
     function openCalendarModal() {
       const g = getGroup();
       const now = new Date();
-      const currentMondayISO = formatISO(getMondayOfWeek(now));
       let targetYear = now.getFullYear();
       let targetMonth = now.getMonth();
 
-      if (g.weekMonday && g.weekMonday !== currentMondayISO) {
-        const parts = g.weekMonday.split("-").map(Number);
+      if (g.weekMonday) {
+        const parts = String(g.weekMonday).split("-").map(Number);
         if (parts.length === 3 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) && Number.isFinite(parts[2])) {
-          const selectedDate = new Date(parts[0], parts[1] - 1, parts[2]);
-          targetYear = selectedDate.getFullYear();
-          targetMonth = selectedDate.getMonth();
+          const selectedMonday = new Date(parts[0], parts[1] - 1, parts[2]);
+          const wednesdayOfWeek = new Date(selectedMonday.getFullYear(), selectedMonday.getMonth(), selectedMonday.getDate() + 2);
+          targetYear = wednesdayOfWeek.getFullYear();
+          targetMonth = wednesdayOfWeek.getMonth();
         }
       }
 
@@ -2038,6 +2205,8 @@
     function exportCSV() {
       const g = getGroup();
       const gKey = getGroupKey();
+      recalculateGroupMonthScores(g, g.weekMonday);
+      const activeRec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
       const evalDates = buildEvalDates(g.weekMonday);
       const headers = [
         "Grupo",
@@ -2054,13 +2223,13 @@
       g.students.forEach((stu) => {
         ensureStudent(stu.id);
         const dayPairs = evalDates.flatMap((d) => {
-          const c = g.weekScores[stu.id][d.key] || { deb: 0, comp: 0 };
-          return [c.deb || 0, c.comp || 0];
+          const c = activeRec.weekScores?.[stu.id]?.[d.key] || { deb: 0, comp: 0 };
+          return [Number(c.deb) || 0, Number(c.comp) || 0];
         });
-        const extra = g.extraScores[stu.id] || 0;
-        const sem = dayPairs.reduce((a, b) => a + b, 0) + extra;
-        const mes = g.monthScores[stu.id] || 0;
-        const ant = g.pastMonthsScores[stu.id] || 0;
+        const extra = Number(activeRec.extraScores?.[stu.id]) || 0;
+        const sem = computeWeekPointsForStudent(activeRec, stu.id);
+        const mes = Number(g.monthScores[stu.id]) || 0;
+        const ant = Number(g.pastMonthsScores[stu.id]) || 0;
         const gen = mes + ant;
         lines.push([gKey, `"${stu.name.replace(/"/g, '""')}"`, ...dayPairs, extra, sem, mes, ant, gen].join(";"));
       });
@@ -2200,7 +2369,6 @@
         allStuIds.forEach((stuId) => {
           const tA = tsA[stuId] || (wkA.updatedAt || 0);
           const tB = tsB[stuId] || (wkB.updatedAt || 0);
-          // Si viene de Firestore (b) con cambio real o timestamp >= local, priorizamos el cambio remoto recibido
           const bWinsStudent = tB >= tA || (wkB.updatedBy && wkB.updatedBy !== DEVICE_ID && (wkB.updatedAt || 0) >= (wkA.updatedAt || 0));
           const chosenDay = bWinsStudent ? (mapB[stuId] || mapA[stuId]) : (mapA[stuId] || mapB[stuId]);
           const chosenExtra = bWinsStudent
