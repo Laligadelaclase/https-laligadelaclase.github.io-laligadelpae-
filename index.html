@@ -62,11 +62,6 @@
     <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
 
-        <!-- Escudo Editable, Pestañas de Grupo (5è / 6è) y Semana -->
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="safeRun(() => handleLogoUpload(event))" />
-            <button type="button" onclick="safeRun(() => openLogoModal())" id="app-logo-container"
         <!-- Escudo Fijo PAE, Pestañas de Grupo (5è / 6è) y Semana -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
@@ -516,35 +511,6 @@
     </div>
   </div>
 
-  <!-- Modal Escudo / Logotipo -->
-  <div id="logo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-display text-base font-bold text-slate-900">Escudo / Logotipo Liga PAE</h3>
-        <button type="button" onclick="safeRun(() => closeLogoModal())" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div class="space-y-3 text-xs text-slate-600">
-        <button type="button" onclick="safeRun(() => document.getElementById('logo-file-input').click())"
-                class="w-full py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold transition flex items-center justify-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-upload"></i>
-          <span>Subir imagen personalizada</span>
-        </button>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="safeRun(() => resetCustomLogo())"
-                  class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">
-            Restaurar escudo por defecto
-          </button>
-          <button type="button" onclick="safeRun(() => closeLogoModal())"
-                  class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer">
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal Calendario Semanal (L–V) -->
   <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
@@ -598,15 +564,13 @@
       } catch (_) {}
     })();
 
-    const STORAGE_KEY = "liga_pae_5e_6e_clean_v4";
+    const STORAGE_KEY = "liga_pae_5e_6e_clean_v5";
 
-    // Plantillas iniciales para 5è y 6è
     const ROSTERS = {
       "5e": ["Mateo", "Sofía", "Leo", "Valentina", "Hugo", "Abril", "Enzo", "Lara"],
       "6e": ["Momby", "Khadim", "Josué", "Yasmin", "Hancock", "Alison", "Valentina", "Mónica", "Toni"]
     };
 
-    // Solo columnas de Lunes ("l") y Miércoles ("x")
     const EVAL_COLUMNS = [
       { key: "l", short: "Lun", dayOffset: 0 },
       { key: "x", short: "Mié", dayOffset: 2 }
@@ -733,7 +697,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = window.localStorage ? localStorage.getItem(STORAGE_KEY) : null;
         if (!raw) return createInitialState();
         const parsed = JSON.parse(raw);
         if (!parsed.groups || !parsed.groups["5e"] || !parsed.groups["6e"]) {
@@ -888,9 +852,7 @@
       ["daily", "monthly", "general"].forEach((t) => {
         const sec = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tab-${t}`);
-        if (sec) {
-          sec.classList.toggle("hidden", t !== tab);
-        }
+        if (sec) sec.classList.toggle("hidden", t !== tab);
         if (btn) {
           btn.className = t === tab
             ? "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-600 text-white shadow-2xs"
@@ -1230,15 +1192,17 @@
     function renderHeaderAndLogo() {
       const g = getGroup();
       const gKey = getGroupKey();
-      document.getElementById("block-label-input").value = g.weekLabel || "";
-      document.getElementById("addModalGroupLabel").textContent = gKey;
+      const labelInp = document.getElementById("block-label-input");
+      const addLabel = document.getElementById("addModalGroupLabel");
+      if (labelInp) labelInp.value = g.weekLabel || "";
+      if (addLabel) addLabel.textContent = gKey;
 
       const b5 = document.getElementById("btn-group-5e");
       const b6 = document.getElementById("btn-group-6e");
       const activeCls = "px-2.5 py-0.5 rounded-lg text-xs font-display font-bold transition cursor-pointer bg-emerald-600 text-white shadow-2xs";
       const inactiveCls = "px-2.5 py-0.5 rounded-lg text-xs font-display font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
-      b5.className = gKey === "5e" ? activeCls : inactiveCls;
-      b6.className = gKey === "6e" ? activeCls : inactiveCls;
+      if (b5) b5.className = gKey === "5e" ? activeCls : inactiveCls;
+      if (b6) b6.className = gKey === "6e" ? activeCls : inactiveCls;
 
       syncIconsAndManifest();
     }
@@ -1249,6 +1213,7 @@
       else if (activeTab === "monthly") renderMonthly();
       else if (activeTab === "general") renderGeneral();
     }
+    window.renderAll = renderAll;
 
     function addStudents(rawText, sortAlpha = false) {
       const g = getGroup();
@@ -1600,6 +1565,33 @@
       });
     });
 
+    window.applyRemoteStateFromFirebase = function (remote) {
+      if (!remote || typeof remote.updatedAt !== "number") return;
+      const currentTs = window.state?.updatedAt || 0;
+      if (remote.updatedAt <= currentTs) return;
+      isApplyingRemoteState = true;
+      const base = createInitialState();
+      const merged = {
+        ...base,
+        ...window.state,
+        ...remote,
+        activeGroup: remote.activeGroup === "5e" ? "5e" : (window.state?.activeGroup || "6e"),
+        groups: {
+          "5e": { ...base.groups["5e"], ...(window.state?.groups?.["5e"] || {}), ...(remote.groups?.["5e"] || {}) },
+          "6e": { ...base.groups["6e"], ...(window.state?.groups?.["6e"] || {}), ...(remote.groups?.["6e"] || {}) }
+        }
+      };
+      state = merged;
+      window.state = merged;
+      try {
+        if (window.localStorage) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        }
+      } catch (_) {}
+      renderAll();
+      isApplyingRemoteState = false;
+    };
+
     // Render inicial
     renderAll();
   </script>
@@ -1652,29 +1644,14 @@
           ligaDocRef,
           (snap) => {
             if (!snap.exists()) {
-              window.syncToFirebase(window.state);
+              if (window.state) window.syncToFirebase(window.state);
               return;
             }
             const remote = snap.data();
             if (remote && typeof remote.updatedAt === "number" && remote.updatedAt > (window.state?.updatedAt || 0)) {
-              isApplyingRemoteState = true;
-              const merged = {
-                ...window.state,
-                ...remote,
-                groups: {
-                  "5e": { ...window.state.groups["5e"], ...(remote.groups?.["5e"] || {}) },
-                  "6e": { ...window.state.groups["6e"], ...(remote.groups?.["6e"] || {}) }
-                }
-              };
-              state = merged;
-              window.state = merged;
-              try {
-                if (window.localStorage) {
-                  localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-                }
-              } catch (_) {}
-              renderAll();
-              isApplyingRemoteState = false;
+              if (typeof window.applyRemoteStateFromFirebase === "function") {
+                window.applyRemoteStateFromFirebase(remote);
+              }
               updateBadge("Sincronizado en tiempo real", "ok");
             }
           },
