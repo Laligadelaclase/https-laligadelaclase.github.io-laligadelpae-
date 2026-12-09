@@ -570,7 +570,7 @@
       } catch (_) {}
     })();
 
-    const STORAGE_KEY = "liga_pae_5e_6e_clean_v6";
+    const STORAGE_KEY = "liga_pae_5e_6e_clean_v7";
 
     const ROSTERS = {
       "5e": ["Aylen", "Lucia", "Evelyn", "Carmen", "Dalia", "Rosa", "Valeryn Sofia", "Jhamilet", "Ariana", "Manroop", "Abhiraj", "Abraham"],
@@ -845,14 +845,15 @@
       }
 
       if (baseGroup && Array.isArray(baseGroup.students) && baseGroup.students.length > 0) {
-        const allowedNames = new Set(
+        const rosterNames = new Set(
           baseGroup.students.map((s) => String(s.name || "").trim().toLowerCase())
         );
         const existingByName = new Map();
         (merged.students || []).forEach((s) => {
-          const key = String(s.name || "").trim().toLowerCase();
-          if (allowedNames.has(key) && !existingByName.has(key)) {
-            existingByName.set(key, { id: s.id, name: String(s.name || "").trim() });
+          const cleanName = String(s.name || "").trim();
+          const key = cleanName.toLowerCase();
+          if (key && !existingByName.has(key)) {
+            existingByName.set(key, { id: s.id, name: cleanName });
           }
         });
         const keptIds = new Set();
@@ -866,6 +867,15 @@
           } else {
             finalStudents.push({ id: baseStu.id, name: baseStu.name });
             keptIds.add(baseStu.id);
+          }
+        });
+        // Conserva también alumnos añadidos por el usuario si existen
+        (merged.students || []).forEach((s) => {
+          const cleanName = String(s.name || "").trim();
+          const key = cleanName.toLowerCase();
+          if (key && !rosterNames.has(key) && !keptIds.has(s.id)) {
+            finalStudents.push({ id: s.id, name: cleanName });
+            keptIds.add(s.id);
           }
         });
         merged.students = finalStudents;
@@ -2036,33 +2046,42 @@
       const remoteTs = typeof remote.updatedAt === "number" ? remote.updatedAt : Date.now();
       const currentTs = window.state?.updatedAt || 0;
       isApplyingRemoteState = true;
-      const base = createInitialState();
-      const localActiveGroup = window.state?.activeGroup === "5e" ? "5e" : "6e";
-      const merged = {
-        ...base,
-        ...window.state,
-        updatedAt: Math.max(currentTs, remoteTs),
-        lastUpdatedBy: remote.lastUpdatedBy || "remote",
-        activeGroup: localActiveGroup,
-        groups: {
-          "5e": mergeGroupDataSimultaneous(window.state?.groups?.["5e"], remote.groups?.["5e"], base.groups["5e"]),
-          "6e": mergeGroupDataSimultaneous(window.state?.groups?.["6e"], remote.groups?.["6e"], base.groups["6e"])
-        }
-      };
-      ["5e", "6e"].forEach((gk) => {
-        const grp = merged.groups[gk];
-        const rec = ensureWeekRecord(grp, grp.weekMonday, grp.weekLabel);
-        grp.weekScores = rec.weekScores;
-        grp.extraScores = rec.extraScores;
-        recalculateGroupMonthScores(grp, grp.weekMonday);
-      });
-      state = merged;
-      window.state = merged;
       try {
-        writeFallbackStorage(JSON.stringify(merged));
-      } catch (_) {}
-      renderAll();
-      isApplyingRemoteState = false;
+        const base = createInitialState();
+        const localActiveGroup = window.state?.activeGroup === "5e" ? "5e" : "6e";
+        const merged = {
+          ...base,
+          ...window.state,
+          updatedAt: Math.max(currentTs, remoteTs),
+          lastUpdatedBy: remote.lastUpdatedBy || "remote",
+          activeGroup: localActiveGroup,
+          groups: {
+            "5e": normalizeGroupState(
+              base.groups["5e"],
+              mergeGroupDataSimultaneous(window.state?.groups?.["5e"], remote.groups?.["5e"], base.groups["5e"])
+            ),
+            "6e": normalizeGroupState(
+              base.groups["6e"],
+              mergeGroupDataSimultaneous(window.state?.groups?.["6e"], remote.groups?.["6e"], base.groups["6e"])
+            )
+          }
+        };
+        ["5e", "6e"].forEach((gk) => {
+          const grp = merged.groups[gk];
+          const rec = ensureWeekRecord(grp, grp.weekMonday, grp.weekLabel);
+          grp.weekScores = rec.weekScores;
+          grp.extraScores = rec.extraScores;
+          recalculateGroupMonthScores(grp, grp.weekMonday);
+        });
+        state = merged;
+        window.state = merged;
+        try {
+          writeFallbackStorage(JSON.stringify(merged));
+        } catch (_) {}
+        renderAll();
+      } finally {
+        isApplyingRemoteState = false;
+      }
     };
 
     if (document.readyState === "loading") {
@@ -2164,13 +2183,10 @@
               return;
             }
             const remote = snap.data();
-            const currentDeviceId = window.DEVICE_ID || (typeof DEVICE_ID !== "undefined" ? DEVICE_ID : "");
-            if (remote && (!currentDeviceId || remote.lastUpdatedBy !== currentDeviceId)) {
-              if (typeof window.applyRemoteStateFromFirebase === "function") {
-                window.applyRemoteStateFromFirebase(remote);
-              }
-              updateBadge("Sincronizado en tiempo real", "ok");
+            if (remote && typeof window.applyRemoteStateFromFirebase === "function") {
+              window.applyRemoteStateFromFirebase(remote);
             }
+            updateBadge("Sincronizado en tiempo real", "ok");
           },
           (err) => {
             console.warn("Error en onSnapshot de Firestore:", err?.code || err?.message || err);
