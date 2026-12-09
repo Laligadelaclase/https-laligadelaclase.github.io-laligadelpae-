@@ -180,7 +180,7 @@
             <i class="fa-solid fa-sliders text-emerald-600"></i> Reglas (Lun y Mié):
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
-            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Deberes</strong> 3 toques: 0 → +10 → −10 → 0
+            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Trabajo</strong> 3 toques: 0 → +5 → −5 → 0 y botones −5 / +5
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">
             <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comportamiento</strong> 3 toques: 0 → +5 → −5 → 0 y botones −5 / +5
@@ -789,14 +789,14 @@
       return daysSum + (Number(wk.extraScores?.[stuId]) || 0);
     }
 
-    // Calcula el total del mes sumando todas las semanas guardadas del mes activo (más ajuste manual si existiera)
+    // Calcula el total del mes sumando todas las semanas guardadas del mes activo (incluida la primera semana)
     function recalculateGroupMonthScores(group, activeMondayISO = null) {
       if (!group) return;
       if (!group.monthScores || typeof group.monthScores !== "object") group.monthScores = {};
       if (!group.monthAdjustments || typeof group.monthAdjustments !== "object") group.monthAdjustments = {};
 
       const refISO = activeMondayISO || group.weekMonday || formatISO(getMondayOfWeek(new Date()));
-      const [ry, rm] = refISO.split("-").map(Number);
+      const [ry, rm] = String(refISO).split("-").map(Number);
       const refYear = Number.isFinite(ry) ? ry : new Date().getFullYear();
       const refMonth = Number.isFinite(rm) ? rm : new Date().getMonth() + 1;
 
@@ -804,20 +804,29 @@
         ? group.weeksByMonday
         : {};
 
+      // Incluye todas las semanas cuyo lunes o alguno de sus días L-V pertenezca al mes activo
       const monthWeekKeys = Object.keys(weeksObj).filter((wkKey) => {
-        const [wy, wm] = String(wkKey).split("-").map(Number);
-        return wy === refYear && wm === refMonth;
+        const parts = String(wkKey).split("-").map(Number);
+        if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return false;
+        const monDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        const friDate = new Date(parts[0], parts[1] - 1, parts[2] + 4);
+        const matchesMonday = monDate.getFullYear() === refYear && (monDate.getMonth() + 1) === refMonth;
+        const matchesFriday = friDate.getFullYear() === refYear && (friDate.getMonth() + 1) === refMonth;
+        return matchesMonday || matchesFriday;
       });
 
       if (!monthWeekKeys.includes(refISO)) {
         monthWeekKeys.push(refISO);
       }
 
+      const uniqueMonthWeeks = Array.from(new Set(monthWeekKeys));
+
       (group.students || []).forEach((stu) => {
         const stuId = stu.id;
         let weeksSum = 0;
-        monthWeekKeys.forEach((wkKey) => {
-          const wk = wkKey === refISO
+        uniqueMonthWeeks.forEach((wkKey) => {
+          const isCurrentActiveWeek = wkKey === (group.weekMonday || refISO);
+          const wk = isCurrentActiveWeek
             ? {
                 weekScores: group.weekScores || weeksObj[wkKey]?.weekScores || {},
                 extraScores: group.extraScores || weeksObj[wkKey]?.extraScores || {}
@@ -940,10 +949,13 @@
 
       if (!merged.weeksByMonday[mondayISO]) {
         merged.weeksByMonday[mondayISO] = {
+          weekMonday: mondayISO,
           weekLabel: merged.weekLabel || `Semana L–V (${mondayISO})`,
           weekScores: JSON.parse(JSON.stringify(merged.weekScores || {})),
           extraScores: { ...(merged.extraScores || {}) }
         };
+      } else if (!merged.weeksByMonday[mondayISO].weekMonday) {
+        merged.weeksByMonday[mondayISO].weekMonday = mondayISO;
       }
 
       const activeWeek = merged.weeksByMonday[mondayISO];
@@ -1266,11 +1278,23 @@
       ensureStudent(stuId);
       const cell = g.weekScores[stuId][dayKey];
       const cur = Number(cell.deb) || 0;
-      const next = cur === 0 ? 10 : cur === 10 ? -10 : 0;
+      const next = cur === 0 ? 5 : cur === 5 ? -5 : 0;
       const diff = next - cur;
       cell.deb = next;
       recalculateGroupMonthScores(g, g.weekMonday);
       playTone(diff >= 0);
+      saveState();
+      renderDaily();
+    }
+
+    function stepDeb(stuId, dayKey, delta) {
+      const g = getGroup();
+      ensureStudent(stuId);
+      const cell = g.weekScores[stuId][dayKey];
+      const step = Number(delta) || 0;
+      cell.deb = (Number(cell.deb) || 0) + step;
+      recalculateGroupMonthScores(g, g.weekMonday);
+      playTone(step >= 0);
       saveState();
       renderDaily();
     }
@@ -1363,7 +1387,7 @@
         </tr>
         <tr class="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-wider border-b border-slate-200">
           ${evalDates.map(() => `
-            <th class="py-1 px-1.5 font-bold text-center border-r border-slate-200 bg-emerald-50/30 min-w-[84px]">Deberes</th>
+            <th class="py-1 px-1.5 font-bold text-center border-r border-slate-200 bg-emerald-50/30 min-w-[104px]">Trabajo</th>
             <th class="py-1 px-1.5 font-bold text-center border-r border-slate-200 bg-sky-50/40 min-w-[104px]">Comportamiento</th>
           `).join("")}
         </tr>
@@ -1402,12 +1426,18 @@
               : "bg-white text-slate-700 border-slate-200 hover:bg-sky-50";
 
           return `
-            <td class="p-1.5 border-r border-slate-200 text-center align-middle bg-emerald-50/15">
-              <button type="button" onclick="safeRun(() => cycleDeb('${stu.id}', '${ed.key}'))"
-                      title="3 toques: 0 → +10 → −10 → 0"
-                      class="habit-btn w-full py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${debCls}">
-                ${fmtSigned(cell.deb || 0)}
-              </button>
+            <td class="p-1.5 border-r border-slate-200 align-middle bg-emerald-50/15">
+              <div class="flex items-center justify-between gap-0.5 text-[10px]">
+                <button type="button" onclick="safeRun(() => stepDeb('${stu.id}', '${ed.key}', -5))"
+                        class="habit-btn px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-rose-700 border border-slate-200 font-bold cursor-pointer">−5</button>
+                <button type="button" onclick="safeRun(() => cycleDeb('${stu.id}', '${ed.key}'))"
+                        title="3 toques: 0 → +5 → −5 → 0"
+                        class="habit-btn flex-1 py-1 px-1 rounded font-bold border text-center cursor-pointer ${debCls}">
+                  ${fmtSigned(cell.deb || 0)}
+                </button>
+                <button type="button" onclick="safeRun(() => stepDeb('${stu.id}', '${ed.key}', 5))"
+                        class="habit-btn px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-emerald-800 border border-slate-200 font-bold cursor-pointer">+5</button>
+              </div>
             </td>
             <td class="p-1.5 border-r border-slate-200 align-middle bg-sky-50/15">
               <div class="flex items-center justify-between gap-0.5 text-[10px]">
@@ -1470,6 +1500,7 @@
     function renderMonthly() {
       const g = getGroup();
       const gKey = getGroupKey();
+      recalculateGroupMonthScores(g, g.weekMonday);
       document.getElementById("monthlyPodioGroup").textContent = gKey;
       document.getElementById("monthlyTableGroup").textContent = gKey;
 
@@ -1477,11 +1508,34 @@
         ensureStudent(stu.id);
         let debSum = 0;
         let compSum = 0;
-        EVAL_COLUMNS.forEach((col) => {
-          debSum += Number(g.weekScores[stu.id][col.key]?.deb) || 0;
-          compSum += Number(g.weekScores[stu.id][col.key]?.comp) || 0;
+        let extraSum = 0;
+
+        const [ry, rm] = String(g.weekMonday || formatISO(getMondayOfWeek(new Date()))).split("-").map(Number);
+        const weeksObj = g.weeksByMonday && typeof g.weeksByMonday === "object" ? g.weeksByMonday : {};
+        const monthWeekKeys = Array.from(new Set([
+          ...Object.keys(weeksObj).filter((wkKey) => {
+            const parts = String(wkKey).split("-").map(Number);
+            if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return false;
+            const monDate = new Date(parts[0], parts[1] - 1, parts[2]);
+            const friDate = new Date(parts[0], parts[1] - 1, parts[2] + 4);
+            return (monDate.getFullYear() === ry && monDate.getMonth() + 1 === rm) ||
+                   (friDate.getFullYear() === ry && friDate.getMonth() + 1 === rm);
+          }),
+          g.weekMonday
+        ].filter(Boolean)));
+
+        monthWeekKeys.forEach((wkKey) => {
+          const wk = wkKey === g.weekMonday
+            ? { weekScores: g.weekScores, extraScores: g.extraScores }
+            : weeksObj[wkKey];
+          if (!wk) return;
+          EVAL_COLUMNS.forEach((col) => {
+            debSum += Number(wk.weekScores?.[stu.id]?.[col.key]?.deb) || 0;
+            compSum += Number(wk.weekScores?.[stu.id]?.[col.key]?.comp) || 0;
+          });
+          extraSum += Number(wk.extraScores?.[stu.id]) || 0;
         });
-        const extraSum = Number(g.extraScores[stu.id]) || 0;
+
         const totalMes = Number(g.monthScores[stu.id]) || 0;
         return { stu, debSum, compSum, extraSum, totalMes };
       }).sort((a, b) => b.totalMes - a.totalMes);
@@ -1522,6 +1576,7 @@
     function renderGeneral() {
       const g = getGroup();
       const gKey = getGroupKey();
+      recalculateGroupMonthScores(g, g.weekMonday);
       document.getElementById("generalPodioGroup").textContent = gKey;
       document.getElementById("generalTableGroup").textContent = gKey;
 
@@ -1987,7 +2042,7 @@
       const headers = [
         "Grupo",
         "Alumno",
-        ...evalDates.flatMap((d) => [`${d.dateLabel} Deberes`, `${d.dateLabel} Comportamiento`]),
+        ...evalDates.flatMap((d) => [`${d.dateLabel} Trabajo`, `${d.dateLabel} Comportamiento`]),
         "Extra / Racha",
         "Total Semana",
         "Total Mes",
