@@ -684,6 +684,52 @@
       };
     }
 
+    function createWeekRecord(mondayISO, weekLabel) {
+      return {
+        weekMonday: mondayISO,
+        weekLabel: weekLabel || `Semana L–V (${mondayISO})`,
+        weekScores: {},
+        extraScores: {}
+      };
+    }
+
+    function ensureWeekRecord(group, mondayISO, weekLabel) {
+      const targetMonday = mondayISO || group.weekMonday || "2026-12-07";
+      if (!group.weeksByMonday || typeof group.weeksByMonday !== "object") {
+        group.weeksByMonday = {};
+      }
+      if (!group.weeksByMonday[targetMonday]) {
+        group.weeksByMonday[targetMonday] = createWeekRecord(
+          targetMonday,
+          weekLabel || `Semana L–V (${targetMonday})`
+        );
+      }
+      const rec = group.weeksByMonday[targetMonday];
+      if (!rec.weekScores || typeof rec.weekScores !== "object") rec.weekScores = {};
+      if (!rec.extraScores || typeof rec.extraScores !== "object") rec.extraScores = {};
+      if (typeof rec.weekLabel !== "string" || !rec.weekLabel.trim()) {
+        rec.weekLabel = weekLabel || group.weekLabel || `Semana L–V (${targetMonday})`;
+      }
+      group.weekScores = rec.weekScores;
+      group.extraScores = rec.extraScores;
+      return rec;
+    }
+
+    function getWeekRecord(group, mondayISO, createIfMissing = false) {
+      const targetMonday = mondayISO || group.weekMonday || "2026-12-07";
+      if (!group.weeksByMonday || typeof group.weeksByMonday !== "object") {
+        group.weeksByMonday = {};
+      }
+      if (!group.weeksByMonday[targetMonday]) {
+        if (!createIfMissing) return null;
+        group.weeksByMonday[targetMonday] = createWeekRecord(
+          targetMonday,
+          group.weekLabel || `Semana L–V (${targetMonday})`
+        );
+      }
+      return group.weeksByMonday[targetMonday];
+    }
+
     function createGroupState(groupKey, mondayISO) {
       const roster = ROSTERS[groupKey] || [];
       const students = roster.map((name) => ({ id: uid(groupKey), name }));
@@ -691,6 +737,7 @@
       const extraScores = {};
       const monthScores = {};
       const pastMonthsScores = {};
+      const weekLabel = `Semana L–V (${mondayISO})`;
 
       students.forEach((s) => {
         weekScores[s.id] = emptyWeekScores();
@@ -701,24 +748,56 @@
 
       return {
         weekMonday: mondayISO,
-        weekLabel: `Semana L–V (${mondayISO})`,
+        weekLabel,
         students,
         weekScores,
         extraScores,
         monthScores,
-        pastMonthsScores
+        pastMonthsScores,
+        weeksByMonday: {
+          [mondayISO]: {
+            weekMonday: mondayISO,
+            weekLabel,
+            weekScores,
+            extraScores
+          }
+        }
       };
     }
 
+    function normalizeGroupState(baseGroup, rawGroup) {
+      const merged = { ...baseGroup, ...(rawGroup || {}) };
+      const mondayISO = merged.weekMonday || baseGroup.weekMonday;
+      merged.weekMonday = mondayISO;
+
+      if (!merged.weeksByMonday || typeof merged.weeksByMonday !== "object") {
+        merged.weeksByMonday = {};
+      }
+
+      if (!merged.weeksByMonday[mondayISO]) {
+        merged.weeksByMonday[mondayISO] = {
+          weekLabel: merged.weekLabel || `Semana L–V (${mondayISO})`,
+          weekScores: JSON.parse(JSON.stringify(merged.weekScores || {})),
+          extraScores: { ...(merged.extraScores || {}) }
+        };
+      }
+
+      const activeWeek = merged.weeksByMonday[mondayISO];
+      merged.weekLabel = activeWeek.weekLabel || merged.weekLabel || `Semana L–V (${mondayISO})`;
+      merged.weekScores = activeWeek.weekScores || {};
+      merged.extraScores = activeWeek.extraScores || {};
+      return merged;
+    }
+
     function createInitialState() {
-      const mondayISO = formatISO(getMondayOfWeek(new Date(2026, 11, 8)));
+      const defaultMonday = formatISO(getMondayOfWeek(new Date()));
       return {
         updatedAt: 0,
         activeGroup: "6e",
         logoDataUrl: "",
         groups: {
-          "5e": createGroupState("5e", mondayISO),
-          "6e": createGroupState("6e", mondayISO)
+          "5e": createGroupState("5e", defaultMonday),
+          "6e": createGroupState("6e", defaultMonday)
         }
       };
     }
@@ -737,8 +816,8 @@
           activeGroup: parsed.activeGroup === "5e" ? "5e" : "6e",
           logoDataUrl: parsed.logoDataUrl || "",
           groups: {
-            "5e": { ...base.groups["5e"], ...parsed.groups["5e"] },
-            "6e": { ...base.groups["6e"], ...parsed.groups["6e"] }
+            "5e": normalizeGroupState(base.groups["5e"], parsed.groups["5e"]),
+            "6e": normalizeGroupState(base.groups["6e"], parsed.groups["6e"])
           }
         };
       } catch {
@@ -750,21 +829,43 @@
     window.state = state;
 
     function getGroup() {
-      return state.groups[getGroupKey()];
+      const g = state.groups[getGroupKey()];
+      const rec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+      g.weekMonday = rec.weekMonday;
+      g.weekLabel = rec.weekLabel;
+      return g;
     }
 
     function ensureStudent(stuId) {
       const g = getGroup();
-      if (!g.weekScores[stuId]) g.weekScores[stuId] = emptyWeekScores();
-      if (!g.weekScores[stuId].l) g.weekScores[stuId].l = { deb: 0, comp: 0 };
-      if (!g.weekScores[stuId].x) g.weekScores[stuId].x = { deb: 0, comp: 0 };
-      if (typeof g.extraScores[stuId] !== "number") g.extraScores[stuId] = 0;
+      const rec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+      if (!rec.weekScores[stuId]) rec.weekScores[stuId] = emptyWeekScores();
+      if (!rec.weekScores[stuId].l) rec.weekScores[stuId].l = { deb: 0, comp: 0 };
+      if (!rec.weekScores[stuId].x) rec.weekScores[stuId].x = { deb: 0, comp: 0 };
+      if (typeof rec.extraScores[stuId] !== "number") rec.extraScores[stuId] = 0;
+      g.weekScores = rec.weekScores;
+      g.extraScores = rec.extraScores;
       if (typeof g.monthScores[stuId] !== "number") g.monthScores[stuId] = 0;
       if (typeof g.pastMonthsScores[stuId] !== "number") g.pastMonthsScores[stuId] = 0;
     }
 
     function saveState() {
+      const g = getGroup();
+      const rec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+      rec.weekMonday = g.weekMonday;
+      rec.weekLabel = g.weekLabel;
+      rec.weekScores = g.weekScores;
+      rec.extraScores = g.extraScores;
       state.updatedAt = Date.now();
+      ["5e", "6e"].forEach((k) => {
+        const grp = state.groups[k];
+        if (grp) {
+          const wk = getWeekRecord(grp, grp.weekMonday, true);
+          wk.weekLabel = grp.weekLabel || `Semana L–V (${grp.weekMonday})`;
+          wk.weekScores = grp.weekScores || {};
+          wk.extraScores = grp.extraScores || {};
+        }
+      });
       window.state = state;
       try {
         writeFallbackStorage(JSON.stringify(state));
@@ -1345,6 +1446,12 @@
       if (!stu) return;
       openConfirmModal("Eliminar alumno", `¿Eliminar a "${stu.name}" de ${getGroupKey()}?`, () => {
         g.students = g.students.filter((s) => s.id !== stuId);
+        if (g.weeksByMonday && typeof g.weeksByMonday === "object") {
+          Object.values(g.weeksByMonday).forEach((wk) => {
+            if (wk && wk.weekScores) delete wk.weekScores[stuId];
+            if (wk && wk.extraScores) delete wk.extraScores[stuId];
+          });
+        }
         delete g.weekScores[stuId];
         delete g.extraScores[stuId];
         delete g.monthScores[stuId];
@@ -1402,22 +1509,30 @@
     function confirmStartNewWeek() {
       openConfirmModal(
         "Iniciar nueva semana",
-        "Se limpiarán los registros semanales y extra (conservando el acumulado del mes y la clasificación general) y se avanzará a la siguiente semana L–V.",
+        "Se avanzará a la siguiente semana L–V conservando las puntuaciones de cada semana, el acumulado del mes y la clasificación general.",
         () => {
           const g = getGroup();
-          g.students.forEach((stu) => {
-            ensureStudent(stu.id);
-            g.weekScores[stu.id] = emptyWeekScores();
-            g.extraScores[stu.id] = 0;
-          });
+          const currentRec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+          currentRec.weekMonday = g.weekMonday;
+          currentRec.weekLabel = g.weekLabel;
+          currentRec.weekScores = g.weekScores;
+          currentRec.extraScores = g.extraScores;
+
           const [y, m, d] = (g.weekMonday || "2026-12-07").split("-").map(Number);
           const nextMon = new Date(y, (m || 12) - 1, (d || 7) + 7);
           const iso = formatISO(nextMon);
+          const nextLabel = `Semana L–V (${iso})`;
+          const nextRec = ensureWeekRecord(g, iso, nextLabel);
+
           g.weekMonday = iso;
-          g.weekLabel = `Semana L–V (${iso})`;
+          g.weekLabel = nextRec.weekLabel || nextLabel;
+          g.weekScores = nextRec.weekScores;
+          g.extraScores = nextRec.extraScores;
+          g.students.forEach((stu) => ensureStudent(stu.id));
+
           saveState();
           renderAll();
-          showToast(`Nueva semana iniciada (${iso})`, "success");
+          showToast(`Semana activa: ${iso} (puntuaciones guardadas por semana)`, "success");
         }
       );
     }
@@ -1536,8 +1651,21 @@
 
     function selectWeek(iso, weekNum) {
       const g = getGroup();
+      const currentRec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
+      currentRec.weekMonday = g.weekMonday;
+      currentRec.weekLabel = g.weekLabel;
+      currentRec.weekScores = g.weekScores;
+      currentRec.extraScores = g.extraScores;
+
+      const defaultLabel = `Semana ${weekNum} (${iso})`;
+      const targetRec = ensureWeekRecord(g, iso, defaultLabel);
+
       g.weekMonday = iso;
-      g.weekLabel = `Semana ${weekNum} (${iso})`;
+      g.weekLabel = targetRec.weekLabel || defaultLabel;
+      g.weekScores = targetRec.weekScores;
+      g.extraScores = targetRec.extraScores;
+      g.students.forEach((stu) => ensureStudent(stu.id));
+
       saveState();
       renderAll();
       closeCalendarModal();
@@ -1596,7 +1724,10 @@
     document.getElementById("block-label-input").addEventListener("change", (e) => {
       safeRun(() => {
         const g = getGroup();
-        g.weekLabel = e.target.value.trim() || `Semana L–V (${g.weekMonday})`;
+        const label = e.target.value.trim() || `Semana L–V (${g.weekMonday})`;
+        g.weekLabel = label;
+        const rec = ensureWeekRecord(g, g.weekMonday, label);
+        rec.weekLabel = label;
         saveState();
       });
     });
@@ -1617,6 +1748,12 @@
           "6e": { ...base.groups["6e"], ...(window.state?.groups?.["6e"] || {}), ...(remote.groups?.["6e"] || {}) }
         }
       };
+      ["5e", "6e"].forEach((gk) => {
+        const grp = merged.groups[gk];
+        const rec = ensureWeekRecord(grp, grp.weekMonday, grp.weekLabel);
+        grp.weekScores = rec.weekScores;
+        grp.extraScores = rec.extraScores;
+      });
       state = merged;
       window.state = merged;
       try {
