@@ -186,7 +186,7 @@
             <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comportamiento</strong> 3 toques: 0 → +5 → −5 → 0 y botones −5 / +5
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
-            <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra / Racha</strong> −5 / +5
+            <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra / Racha (Cierre mes)</strong> −5 / +5 en última semana del mes
           </span>
         </div>
 
@@ -782,6 +782,25 @@
       return group.weeksByMonday[targetMonday];
     }
 
+    function getWeekRecord(group, mondayISO, createIfMissing = false) {
+      if (!group || typeof group !== "object") return null;
+      const fallbackMonday = formatISO(getMondayOfWeek(new Date()));
+      const targetMonday = mondayISO || group.weekMonday || fallbackMonday;
+      if (!group.weeksByMonday || typeof group.weeksByMonday !== "object") {
+        if (!createIfMissing) return null;
+        group.weeksByMonday = {};
+      }
+      if (!group.weeksByMonday[targetMonday]) {
+        if (!createIfMissing) return null;
+        return ensureWeekRecord(group, targetMonday, group.weekLabel || `Semana L–V (${targetMonday})`);
+      }
+      const rec = group.weeksByMonday[targetMonday];
+      rec.weekMonday = targetMonday;
+      if (!rec.weekScores || typeof rec.weekScores !== "object") rec.weekScores = {};
+      if (!rec.extraScores || typeof rec.extraScores !== "object") rec.extraScores = {};
+      return rec;
+    }
+
     function parseWeekMondayDate(mondayISO) {
       if (!mondayISO) return null;
       const parts = String(mondayISO).split("-").map(Number);
@@ -791,21 +810,26 @@
       return new Date(parts[0], parts[1] - 1, parts[2]);
     }
 
-    function getWeekRecord(group, mondayISO, createIfMissing = false) {
-      const targetMonday = mondayISO || group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
-      if (!group?.weeksByMonday || typeof group.weeksByMonday !== "object") {
-        if (createIfMissing && group) {
-          return ensureWeekRecord(group, targetMonday);
+    function isLastWeekOfCalendarMonth(mondayISO) {
+      const monDate = parseWeekMondayDate(mondayISO);
+      if (!monDate) return false;
+
+      // Evaluamos el mes principal de la semana (jueves de esa semana L-V)
+      const refDay = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + 3);
+      const targetYear = refDay.getFullYear();
+      const targetMonth = refDay.getMonth();
+      const lastDayOfMonth = new Date(targetYear, targetMonth + 1, 0);
+
+      // Buscamos el lunes de la última semana que pertenece a ese mes
+      let lastWeekMonday = null;
+      for (let day = 1; day <= lastDayOfMonth.getDate(); day++) {
+        const candidateMon = getMondayOfWeek(new Date(targetYear, targetMonth, day));
+        const candidateRef = new Date(candidateMon.getFullYear(), candidateMon.getMonth(), candidateMon.getDate() + 3);
+        if (candidateRef.getFullYear() === targetYear && candidateRef.getMonth() === targetMonth) {
+          lastWeekMonday = formatISO(candidateMon);
         }
-        return null;
       }
-      if (group.weeksByMonday[targetMonday]) {
-        return group.weeksByMonday[targetMonday];
-      }
-      if (createIfMissing) {
-        return ensureWeekRecord(group, targetMonday);
-      }
-      return null;
+      return lastWeekMonday === formatISO(monDate);
     }
 
     function computeWeekPointsForStudent(weekRec, stuId) {
@@ -815,7 +839,8 @@
       const lComp = Number(dayMap.l?.comp) || 0;
       const xDeb = Number(dayMap.x?.deb) || 0;
       const xComp = Number(dayMap.x?.comp) || 0;
-      const extra = Number(weekRec.extraScores?.[stuId]) || 0;
+      const wkKey = weekRec.weekMonday || "";
+      const extra = isLastWeekOfCalendarMonth(wkKey) ? (Number(weekRec.extraScores?.[stuId]) || 0) : 0;
       return lDeb + lComp + xDeb + xComp + extra;
     }
 
@@ -846,13 +871,12 @@
           }
         });
 
-        const monBelongsToMonth = monDate && monDate.getFullYear() === refYear && monDate.getMonth() === refMonth;
-        const anyEvalInMonth = monDate && EVAL_COLUMNS.some((col) => {
-          const d = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + col.dayOffset);
-          return d.getFullYear() === refYear && d.getMonth() === refMonth;
-        });
-        if (monBelongsToMonth || anyEvalInMonth) {
-          extraSum += Number(snap.extraScores?.[stuId]) || 0;
+        // Extra / Racha solo cuenta en la última semana del mes calendario
+        if (isLastWeekOfCalendarMonth(wkKey)) {
+          const wkRefDay = monDate ? new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + 3) : null;
+          if (wkRefDay && wkRefDay.getFullYear() === refYear && wkRefDay.getMonth() === refMonth) {
+            extraSum += Number(snap.extraScores?.[stuId]) || 0;
+          }
         }
       });
 
@@ -874,9 +898,25 @@
 
     function getActiveMonthlyReference(group) {
       const activeMondayISO = group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
-      const activeDate = parseWeekMondayDate(activeMondayISO) || getMondayOfWeek(new Date());
-      const activeYear = activeDate.getFullYear();
-      const activeMonth = activeDate.getMonth();
+      const activeMondayDate = parseWeekMondayDate(activeMondayISO) || getMondayOfWeek(new Date());
+      const now = new Date();
+      const currentMondayISO = formatISO(getMondayOfWeek(now));
+
+      // Si estamos en la semana actual o no hay una semana guardada distinta, usamos el mes actual
+      let activeYear = now.getFullYear();
+      let activeMonth = now.getMonth();
+
+      if (activeMondayISO && activeMondayISO !== currentMondayISO) {
+        // Si la semana activa empieza a final de mes (p.ej. lunes 30 de nov) pero sus días L-V caen en el mes siguiente,
+        // tomamos el jueves/viernes de esa semana para no quedarse atrás en el mes anterior.
+        const midOrEndOfWeek = new Date(
+          activeMondayDate.getFullYear(),
+          activeMondayDate.getMonth(),
+          activeMondayDate.getDate() + 3
+        );
+        activeYear = midOrEndOfWeek.getFullYear();
+        activeMonth = midOrEndOfWeek.getMonth();
+      }
 
       if (typeof monthlyViewYear === "number" && typeof monthlyViewMonth === "number") {
         if (monthlyViewYear === activeYear && monthlyViewMonth === activeMonth) {
@@ -910,10 +950,9 @@
       if (!sel) return;
 
       const optionsMap = new Map();
-      const activeMondayISO = group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
-      const activeDate = parseWeekMondayDate(activeMondayISO) || getMondayOfWeek(new Date());
-      const activeKey = getMonthKey(activeDate.getFullYear(), activeDate.getMonth());
-      optionsMap.set(activeKey, { year: activeDate.getFullYear(), month: activeDate.getMonth() });
+      const activeRef = getActiveMonthlyReference(group);
+      const activeKey = getMonthKey(activeRef.year, activeRef.month);
+      optionsMap.set(activeKey, { year: activeRef.year, month: activeRef.month });
 
       const weeksObj = group?.weeksByMonday && typeof group.weeksByMonday === "object"
         ? group.weeksByMonday
@@ -1547,6 +1586,7 @@
       recalculateGroupMonthScores(g, g.weekMonday);
       const activeWeekScores = activeRec.weekScores || {};
       const activeExtraScores = activeRec.extraScores || {};
+      const isLastWeek = isLastWeekOfCalendarMonth(g.weekMonday);
       const evalDates = buildEvalDates(g.weekMonday);
       const table = document.querySelector("#view-daily table");
       if (!table) return;
@@ -1561,10 +1601,12 @@
               ${ed.dateLabel}
             </th>
           `).join("")}
-          <th class="py-2 px-2 font-bold text-center border-r border-slate-200 bg-amber-50/70 text-amber-900 min-w-[116px]" rowspan="2">
-            <div>Extra / Racha</div>
-            <div class="text-[9px] font-semibold normal-case text-amber-700">−5 / +5</div>
-          </th>
+          ${isLastWeek ? `
+            <th class="py-2 px-2 font-bold text-center border-r border-slate-200 bg-amber-50/70 text-amber-900 min-w-[116px]" rowspan="2">
+              <div>Extra / Racha</div>
+              <div class="text-[9px] font-semibold normal-case text-amber-700">Cierre mes · −5/+5</div>
+            </th>
+          ` : ""}
           <th class="py-2 px-3 font-bold text-center sticky right-0 bg-emerald-50 z-20 border-l border-emerald-200 text-emerald-950 min-w-[108px]" rowspan="2">
             <div>Total Semana</div>
             <div class="text-[9px] font-semibold normal-case text-emerald-700">Mes: suma sem.</div>
@@ -1581,7 +1623,7 @@
       if (!g.students.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-8 px-4 text-center text-slate-500 text-xs">
+            <td colspan="${isLastWeek ? 7 : 6}" class="py-8 px-4 text-center text-slate-500 text-xs">
               No hay alumnos en ${getGroupKey()}. Usa <strong>+ Añadir</strong> o <strong>Añadir alumnos</strong>.
             </td>
           </tr>
@@ -1663,15 +1705,17 @@
 
             ${dayColsHtml}
 
-            <td class="p-1.5 border-r border-slate-200 align-middle bg-amber-50/30">
-              <div class="flex items-center justify-between gap-1 text-[10px]">
-                <button type="button" onclick="safeRun(() => stepExtra('${stu.id}', -5))"
-                        class="habit-btn px-1.5 py-1 rounded bg-white hover:bg-rose-100 text-rose-700 border border-amber-200 font-bold cursor-pointer">−5</button>
-                <span class="font-display font-bold text-amber-900">${fmtSigned(extraPts)}</span>
-                <button type="button" onclick="safeRun(() => stepExtra('${stu.id}', 5))"
-                        class="habit-btn px-1.5 py-1 rounded bg-white hover:bg-amber-200 text-amber-900 border border-amber-200 font-bold cursor-pointer">+5</button>
-              </div>
-            </td>
+            ${isLastWeek ? `
+              <td class="p-1.5 border-r border-slate-200 align-middle bg-amber-50/30">
+                <div class="flex items-center justify-between gap-1 text-[10px]">
+                  <button type="button" onclick="safeRun(() => stepExtra('${stu.id}', -5))"
+                          class="habit-btn px-1.5 py-1 rounded bg-white hover:bg-rose-100 text-rose-700 border border-amber-200 font-bold cursor-pointer">−5</button>
+                  <span class="font-display font-bold text-amber-900">${fmtSigned(extraPts)}</span>
+                  <button type="button" onclick="safeRun(() => stepExtra('${stu.id}', 5))"
+                          class="habit-btn px-1.5 py-1 rounded bg-white hover:bg-amber-200 text-amber-900 border border-amber-200 font-bold cursor-pointer">+5</button>
+                </div>
+              </td>
+            ` : ""}
 
             <td class="py-2 px-3 text-center sticky right-0 bg-emerald-50/95 z-10 border-l border-emerald-200">
               <div class="font-display font-bold text-sm text-emerald-950">${fmtSigned(weekPts)} p</div>
@@ -2098,16 +2142,17 @@
     function openCalendarModal() {
       const g = getGroup();
       const now = new Date();
+      const currentMondayISO = formatISO(getMondayOfWeek(now));
       let targetYear = now.getFullYear();
       let targetMonth = now.getMonth();
 
-      if (g.weekMonday) {
+      if (g.weekMonday && g.weekMonday !== currentMondayISO) {
         const parts = String(g.weekMonday).split("-").map(Number);
         if (parts.length === 3 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) && Number.isFinite(parts[2])) {
           const selectedMonday = new Date(parts[0], parts[1] - 1, parts[2]);
-          const wednesdayOfWeek = new Date(selectedMonday.getFullYear(), selectedMonday.getMonth(), selectedMonday.getDate() + 2);
-          targetYear = wednesdayOfWeek.getFullYear();
-          targetMonth = wednesdayOfWeek.getMonth();
+          const referenceDay = new Date(selectedMonday.getFullYear(), selectedMonday.getMonth(), selectedMonday.getDate() + 3);
+          targetYear = referenceDay.getFullYear();
+          targetMonth = referenceDay.getMonth();
         }
       }
 
