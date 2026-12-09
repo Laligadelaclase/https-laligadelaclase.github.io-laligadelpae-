@@ -592,6 +592,20 @@
     let calMonth = new Date().getMonth();
     let isApplyingRemoteState = false;
     let memoryFallbackState = null;
+    // Identificador único de este dispositivo para trabajar en paralelo sin bloquear ni pisar a otros
+    const DEVICE_ID = (() => {
+      try {
+        const key = "liga_pae_device_id_v1";
+        let id = window.sessionStorage ? sessionStorage.getItem(key) : null;
+        if (!id) {
+          id = "dev_" + Math.random().toString(36).slice(2, 10);
+          if (window.sessionStorage) sessionStorage.setItem(key, id);
+        }
+        return id;
+      } catch (_) {
+        return "dev_" + Math.random().toString(36).slice(2, 10);
+      }
+    })();
 
     function readFallbackStorage() {
       try {
@@ -794,6 +808,7 @@
       const defaultMonday = formatISO(getMondayOfWeek(new Date()));
       return {
         updatedAt: 0,
+        lastUpdatedBy: DEVICE_ID,
         activeGroup: "6e",
         logoDataUrl: "",
         groups: {
@@ -857,7 +872,10 @@
       rec.weekLabel = g.weekLabel;
       rec.weekScores = g.weekScores;
       rec.extraScores = g.extraScores;
+      rec.updatedAt = Date.now();
+      rec.updatedBy = DEVICE_ID;
       state.updatedAt = Date.now();
+      state.lastUpdatedBy = DEVICE_ID;
       ["5e", "6e"].forEach((k) => {
         const grp = state.groups[k];
         if (grp) {
@@ -995,9 +1013,13 @@
     function switchGroup(groupKey) {
       if (state.activeGroup === groupKey) return;
       state.activeGroup = groupKey === "5e" ? "5e" : "6e";
-      saveState();
+      // Cambiar de grupo en este dispositivo es local para no sacar a otros dispositivos de su vista
+      window.state = state;
+      try {
+        writeFallbackStorage(JSON.stringify(state));
+      } catch (_) {}
       renderAll();
-      showToast(`Grupo activo: ${getGroupKey()}`, "info");
+      showToast(`Grupo activo en este dispositivo: ${getGroupKey()}`, "info");
     }
 
     function cycleDeb(stuId, dayKey) {
@@ -1679,16 +1701,20 @@
       const defaultLabel = `Semana ${weekNum} (${iso})`;
       const targetRec = ensureWeekRecord(g, iso, defaultLabel);
 
+      // Cada dispositivo puede consultar o trabajar en la semana que elija sin forzar a los demás
       g.weekMonday = iso;
       g.weekLabel = targetRec.weekLabel || defaultLabel;
       g.weekScores = targetRec.weekScores;
       g.extraScores = targetRec.extraScores;
       g.students.forEach((stu) => ensureStudent(stu.id));
 
-      saveState();
+      window.state = state;
+      try {
+        writeFallbackStorage(JSON.stringify(state));
+      } catch (_) {}
       renderAll();
       closeCalendarModal();
-      showToast(`Semana activa: ${g.weekLabel}`, "success");
+      showToast(`Semana activa en este dispositivo: ${g.weekLabel}`, "success");
     }
 
     // Exportación CSV
@@ -1751,20 +1777,82 @@
       });
     });
 
+    // Fusiona los datos de alumnos, semanas y meses de dos estados para trabajo simultáneo entre dispositivos
+    function mergeGroupDataSimultaneous(localGrp, remoteGrp, fallbackGrp) {
+      const a = localGrp || fallbackGrp;
+      const b = remoteGrp || fallbackGrp;
+      const studentMap = new Map();
+      (a.students || []).forEach((s) => { if (s && s.id) studentMap.set(s.id, { ...s }); });
+      (b.students || []).forEach((s) => { if (s && s.id && !studentMap.has(s.id)) studentMap.set(s.id, { ...s }); });
+      const mergedStudents = Array.from(studentMap.values());
+
+      const mergedWeeks = {};
+      const allWeekKeys = new Set([
+        ...Object.keys(a.weeksByMonday || {}),
+        ...Object.keys(b.weeksByMonday || {})
+      ]);
+      const preferRemote = (b.updatedAt || 0) >= (a.updatedAt || 0);
+
+      allWeekKeys.forEach((wkKey) => {
+        const wkA = a.weeksByMonday?.[wkKey] || {};
+        const wkB = b.weeksByMonday?.[wkKey] || {};
+        const bNewer = (wkB.updatedAt || 0) > (wkA.updatedAt || 0);
+        const aNewer = (wkA.updatedAt || 0) > (wkB.updatedAt || 0);
+        const primary = bNewer ? wkB : (aNewer ? wkA : (preferRemote ? wkB : wkA));
+        const secondary = primary === wkB ? wkA : wkB;
+
+        const weekScores = { ...(secondary.weekScores || {}), ...(primary.weekScores || {}) };
+        const extraScores = { ...(secondary.extraScores || {}), ...(primary.extraScores || {}) };
+        mergedWeeks[wkKey] = {
+          weekMonday: wkKey,
+          weekLabel: primary.weekLabel || secondary.weekLabel || `Semana L–V (${wkKey})`,
+          weekScores,
+          extraScores,
+          updatedAt: Math.max(wkA.updatedAt || 0, wkB.updatedAt || 0)
+        };
+      });
+
+      const currentMonday = a.weekMonday || b.weekMonday || fallbackGrp.weekMonday;
+      if (!mergedWeeks[currentMonday]) {
+        mergedWeeks[currentMonday] = createWeekRecord(currentMonday, a.weekLabel || b.weekLabel);
+      }
+
+      const monthScores = { ...(preferRemote ? a.monthScores : b.monthScores), ...(preferRemote ? b.monthScores : a.monthScores) };
+      const pastMonthsScores = { ...(preferRemote ? a.pastMonthsScores : b.pastMonthsScores), ...(preferRemote ? b.pastMonthsScores : a.pastMonthsScores) };
+
+      return {
+        ...fallbackGrp,
+        ...(preferRemote ? b : a),
+        // Conserva la vista local (grupo y semana seleccionados en este dispositivo)
+        activeGroup: undefined,
+        weekMonday: a.weekMonday || fallbackGrp.weekMonday,
+        weekLabel: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday]?.weekLabel || a.weekLabel,
+        students: mergedStudents,
+        weeksByMonday: mergedWeeks,
+        weekScores: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday].weekScores,
+        extraScores: mergedWeeks[a.weekMonday || fallbackGrp.weekMonday].extraScores,
+        monthScores,
+        pastMonthsScores
+      };
+    }
+
     window.applyRemoteStateFromFirebase = function (remote) {
       if (!remote || typeof remote.updatedAt !== "number") return;
+      if (remote.lastUpdatedBy && remote.lastUpdatedBy === DEVICE_ID) return;
       const currentTs = window.state?.updatedAt || 0;
       if (remote.updatedAt <= currentTs) return;
       isApplyingRemoteState = true;
       const base = createInitialState();
+      const localActiveGroup = window.state?.activeGroup === "5e" ? "5e" : "6e";
       const merged = {
         ...base,
         ...window.state,
-        ...remote,
-        activeGroup: remote.activeGroup === "5e" ? "5e" : (window.state?.activeGroup || "6e"),
+        updatedAt: Math.max(currentTs, remote.updatedAt),
+        lastUpdatedBy: remote.lastUpdatedBy || "remote",
+        activeGroup: localActiveGroup,
         groups: {
-          "5e": { ...base.groups["5e"], ...(window.state?.groups?.["5e"] || {}), ...(remote.groups?.["5e"] || {}) },
-          "6e": { ...base.groups["6e"], ...(window.state?.groups?.["6e"] || {}), ...(remote.groups?.["6e"] || {}) }
+          "5e": mergeGroupDataSimultaneous(window.state?.groups?.["5e"], remote.groups?.["5e"], base.groups["5e"]),
+          "6e": mergeGroupDataSimultaneous(window.state?.groups?.["6e"], remote.groups?.["6e"], base.groups["6e"])
         }
       };
       ["5e", "6e"].forEach((gk) => {
