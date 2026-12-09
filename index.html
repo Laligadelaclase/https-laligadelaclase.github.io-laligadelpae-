@@ -874,7 +874,9 @@
       }
       syncIconsAndManifest();
       if (!isApplyingRemoteState && typeof window.syncToFirebase === "function") {
-        window.syncToFirebase(state);
+        Promise.resolve(window.syncToFirebase(state)).catch((err) => {
+          console.warn("Reintento pendiente tras error al guardar:", err);
+        });
       }
     }
 
@@ -1001,12 +1003,49 @@
       const g = getGroup();
       ensureStudent(stuId);
       const cell = g.weekScores[stuId][dayKey];
-      const cur = cell.deb || 0;
+      const cur = Number(cell.deb) || 0;
       const next = cur === 0 ? 10 : cur === 10 ? -10 : 0;
       const diff = next - cur;
       cell.deb = next;
-      g.monthScores[stuId] = (g.monthScores[stuId] || 0) + diff;
+      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + diff;
       playTone(diff >= 0);
+      saveState();
+      renderDaily();
+    }
+
+    function cycleComp(stuId, dayKey) {
+      const g = getGroup();
+      ensureStudent(stuId);
+      const cell = g.weekScores[stuId][dayKey];
+      const cur = Number(cell.comp) || 0;
+      const next = cur === 0 ? 5 : cur === 5 ? -5 : 0;
+      const diff = next - cur;
+      cell.comp = next;
+      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + diff;
+      playTone(diff >= 0);
+      saveState();
+      renderDaily();
+    }
+
+    function stepComp(stuId, dayKey, delta) {
+      const g = getGroup();
+      ensureStudent(stuId);
+      const cell = g.weekScores[stuId][dayKey];
+      const step = Number(delta) || 0;
+      cell.comp = (Number(cell.comp) || 0) + step;
+      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + step;
+      playTone(step >= 0);
+      saveState();
+      renderDaily();
+    }
+
+    function stepExtra(stuId, delta) {
+      const g = getGroup();
+      ensureStudent(stuId);
+      const step = Number(delta) || 0;
+      g.extraScores[stuId] = (Number(g.extraScores[stuId]) || 0) + step;
+      g.monthScores[stuId] = (Number(g.monthScores[stuId]) || 0) + step;
+      playTone(step >= 0);
       saveState();
       renderDaily();
     }
@@ -1584,9 +1623,15 @@
     // Calendario L–V
     function openCalendarModal() {
       const g = getGroup();
-      const [y, m] = (g.weekMonday || "2026-12-07").split("-").map(Number);
-      calYear = y || 2026;
-      calMonth = (m || 12) - 1;
+      const refDate = g.weekMonday ? new Date(`${g.weekMonday}T12:00:00`) : new Date();
+      if (!g.weekMonday) {
+        const now = new Date();
+        calYear = now.getFullYear();
+        calMonth = now.getMonth();
+      } else {
+        calYear = Number.isFinite(refDate.getFullYear()) ? refDate.getFullYear() : new Date().getFullYear();
+        calMonth = Number.isFinite(refDate.getMonth()) ? refDate.getMonth() : new Date().getMonth();
+      }
       renderCalendarModal();
       const modal = document.getElementById("calendar-modal");
       modal.classList.remove("hidden");
@@ -1789,19 +1834,50 @@
 
     let ligaDocRef = null;
     let isAuthenticated = false;
+    let syncQueue = Promise.resolve();
 
-    window.syncToFirebase = async function (nextState) {
+    function buildFirestorePayload(nextState) {
+      const raw = JSON.parse(JSON.stringify(nextState || {}));
+      if (!raw.groups || typeof raw.groups !== "object") raw.groups = {};
+      ["5e", "6e"].forEach((gk) => {
+        const grp = raw.groups[gk];
+        if (!grp) return;
+        if (!grp.weeksByMonday || typeof grp.weeksByMonday !== "object") {
+          grp.weeksByMonday = {};
+        }
+        Object.keys(grp.weeksByMonday).forEach((wkKey) => {
+          const wk = grp.weeksByMonday[wkKey];
+          if (!wk || typeof wk !== "object") {
+            delete grp.weeksByMonday[wkKey];
+            return;
+          }
+          wk.weekMonday = String(wk.weekMonday || wkKey);
+          wk.weekLabel = String(wk.weekLabel || `Semana L–V (${wk.weekMonday})`);
+          wk.weekScores = wk.weekScores && typeof wk.weekScores === "object" ? wk.weekScores : {};
+          wk.extraScores = wk.extraScores && typeof wk.extraScores === "object" ? wk.extraScores : {};
+        });
+      });
+      return raw;
+    }
+
+    window.syncToFirebase = function (nextState) {
       const updateBadge = window.setStorageBadge || function () {};
-      if (!ligaDocRef || !isAuthenticated) return;
-      try {
-        updateBadge("Sincronizando con Firebase...", "sync");
-        const payload = JSON.parse(JSON.stringify(nextState));
-        await setDoc(ligaDocRef, payload, { merge: true });
-        updateBadge("Sincronizado · Firebase Firestore", "ok");
-      } catch (err) {
-        console.warn("Error al guardar en Firestore:", err?.code || err?.message || err);
-        updateBadge("Guardado local · Modo sin conexión", "offline");
-      }
+      if (!ligaDocRef || !isAuthenticated) return Promise.resolve();
+      const snapshot = buildFirestorePayload(nextState);
+      syncQueue = syncQueue
+        .catch(() => {})
+        .then(async () => {
+          try {
+            updateBadge("Sincronizando con Firebase...", "sync");
+            await setDoc(ligaDocRef, snapshot, { merge: true });
+            updateBadge("Sincronizado · Firebase Firestore", "ok");
+          } catch (err) {
+            console.warn("Error al guardar en Firestore:", err?.code || err?.message || err);
+            updateBadge("Guardado local · Reintentando en nube", "offline");
+            throw err;
+          }
+        });
+      return syncQueue;
     };
 
     try {
