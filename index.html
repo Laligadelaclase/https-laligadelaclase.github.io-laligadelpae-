@@ -58,6 +58,11 @@
   </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
+  <noscript>
+    <div class="max-w-3xl mx-auto m-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold">
+      Activa JavaScript en el navegador para usar Liga PAE.
+    </div>
+  </noscript>
 
   <!-- Cabecera Principal -->
   <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
@@ -493,12 +498,12 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Puntos Mes</label>
-            <input type="number" id="edit-student-month" step="1"
+            <input type="number" id="edit-student-month" step="1" placeholder="Sin cambios"
                    class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-bold text-slate-800" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Meses Anteriores</label>
-            <input type="number" id="edit-student-past" step="1"
+            <input type="number" id="edit-student-past" step="1" placeholder="Sin cambios"
                    class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-bold text-slate-800" />
           </div>
         </div>
@@ -587,9 +592,28 @@
     let calYear = 2026;
     let calMonth = 11;
     let isApplyingRemoteState = false;
+    let memoryFallbackState = null;
+
+    function readFallbackStorage() {
+      try {
+        if (window.localStorage) {
+          return localStorage.getItem(STORAGE_KEY);
+        }
+      } catch (_) {}
+      return memoryFallbackState;
+    }
+
+    function writeFallbackStorage(serialized) {
+      memoryFallbackState = serialized;
+      try {
+        if (window.localStorage) {
+          localStorage.setItem(STORAGE_KEY, serialized);
+        }
+      } catch (_) {}
+    }
 
     function getGroupKey() {
-      return state.activeGroup === "5e" ? "5e" : "6e";
+      return state && state.activeGroup === "5e" ? "5e" : "6e";
     }
 
     function setStorageBadge(text, mode = "ok") {
@@ -701,10 +725,10 @@
 
     function loadState() {
       try {
-        const raw = window.localStorage ? localStorage.getItem(STORAGE_KEY) : null;
+        const raw = readFallbackStorage();
         if (!raw) return createInitialState();
         const parsed = JSON.parse(raw);
-        if (!parsed.groups || !parsed.groups["5e"] || !parsed.groups["6e"]) {
+        if (!parsed || !parsed.groups || !parsed.groups["5e"] || !parsed.groups["6e"]) {
           return createInitialState();
         }
         const base = createInitialState();
@@ -743,11 +767,9 @@
       state.updatedAt = Date.now();
       window.state = state;
       try {
-        if (window.localStorage) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        }
+        writeFallbackStorage(JSON.stringify(state));
       } catch (e) {
-        console.warn("No se pudo guardar en localStorage:", e);
+        console.warn("No se pudo guardar en almacenamiento local:", e);
       }
       syncIconsAndManifest();
       if (!isApplyingRemoteState && typeof window.syncToFirebase === "function") {
@@ -1272,8 +1294,8 @@
       ensureStudent(stuId);
       document.getElementById("edit-student-id").value = stu.id;
       document.getElementById("edit-student-name").value = stu.name;
-      document.getElementById("edit-student-month").value = g.monthScores[stu.id] || 0;
-      document.getElementById("edit-student-past").value = g.pastMonthsScores[stu.id] || 0;
+      document.getElementById("edit-student-month").value = "";
+      document.getElementById("edit-student-past").value = "";
       const m = document.getElementById("edit-modal");
       m.classList.remove("hidden");
       m.classList.add("flex");
@@ -1289,8 +1311,8 @@
       const g = getGroup();
       const id = document.getElementById("edit-student-id").value;
       const name = document.getElementById("edit-student-name").value.trim();
-      const monthVal = parseInt(document.getElementById("edit-student-month").value, 10);
-      const pastVal = parseInt(document.getElementById("edit-student-past").value, 10);
+      const rawMonth = document.getElementById("edit-student-month").value.trim();
+      const rawPast = document.getElementById("edit-student-past").value.trim();
       if (!name) {
         showToast("El nombre es obligatorio", "error");
         return;
@@ -1298,8 +1320,18 @@
       const stu = g.students.find((s) => s.id === id);
       if (stu) {
         stu.name = name;
-        g.monthScores[id] = Number.isFinite(monthVal) ? monthVal : 0;
-        g.pastMonthsScores[id] = Number.isFinite(pastVal) ? pastVal : 0;
+        if (rawMonth !== "") {
+          const monthVal = parseInt(rawMonth, 10);
+          if (Number.isFinite(monthVal)) {
+            g.monthScores[id] = monthVal;
+          }
+        }
+        if (rawPast !== "") {
+          const pastVal = parseInt(rawPast, 10);
+          if (Number.isFinite(pastVal)) {
+            g.pastMonthsScores[id] = pastVal;
+          }
+        }
         saveState();
         renderAll();
         showToast("Datos guardados", "success");
@@ -1588,16 +1620,18 @@
       state = merged;
       window.state = merged;
       try {
-        if (window.localStorage) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-        }
+        writeFallbackStorage(JSON.stringify(merged));
       } catch (_) {}
       renderAll();
       isApplyingRemoteState = false;
     };
 
-    // Render inicial
-    renderAll();
+    // Render inicial seguro
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => safeRun(() => renderAll()), { once: true });
+    } else {
+      safeRun(() => renderAll());
+    }
   </script>
 
   <!-- Sincronización en tiempo real con Firebase Firestore -->
