@@ -1797,7 +1797,7 @@
 
       thead.innerHTML = `
         <tr class="bg-slate-100/95 text-slate-700 text-[10px] sm:text-[11px] uppercase tracking-wider border-b border-slate-200">
-          <th class="py-2 px-2 sm:px-3 font-bold sticky left-0 bg-slate-100 z-20 border-r border-slate-200 min-w-[108px] sm:min-w-[165px]" rowspan="2">Alumno / Nivel</th>
+          <th class="py-2 px-1.5 sm:px-3 font-bold sticky left-0 bg-slate-100 z-20 border-r border-slate-200 min-w-[92px] sm:min-w-[165px]" rowspan="2">Alumno / Nivel</th>
           ${evalDates.map((ed) => `
             <th class="py-1 sm:py-1.5 px-1 sm:px-2 font-bold text-center border-r border-slate-200 bg-emerald-50/70 text-emerald-950" colspan="2">
               ${ed.dateLabel}
@@ -1816,8 +1816,8 @@
         </tr>
         <tr class="bg-slate-50 text-slate-600 text-[9px] sm:text-[10px] uppercase tracking-wider border-b border-slate-200">
           ${evalDates.map(() => `
-            <th class="py-1 px-1 sm:px-1.5 font-bold text-center border-r border-slate-200 bg-emerald-50/30 min-w-[76px] sm:min-w-[104px]">Trab.</th>
-            <th class="py-1 px-1 sm:px-1.5 font-bold text-center border-r border-slate-200 bg-sky-50/40 min-w-[76px] sm:min-w-[104px]">Comp.</th>
+            <th class="py-1 px-0.5 sm:px-1.5 font-bold text-center border-r border-slate-200 bg-emerald-50/30 min-w-[82px] sm:min-w-[104px]">Trab.</th>
+            <th class="py-1 px-0.5 sm:px-1.5 font-bold text-center border-r border-slate-200 bg-sky-50/40 min-w-[82px] sm:min-w-[104px]">Comp.</th>
           `).join("")}
         </tr>
       `;
@@ -1886,7 +1886,7 @@
 
         return `
           <tr class="hover:bg-slate-50/70">
-            <td class="py-1.5 sm:py-2 px-2 sm:px-3 sticky left-0 bg-white z-10 border-r border-slate-200">
+            <td class="py-1.5 sm:py-2 px-1.5 sm:px-3 sticky left-0 bg-white z-10 border-r border-slate-200">
               <div class="flex items-center justify-between gap-1">
                 <div class="flex items-center gap-1 sm:gap-1.5 min-w-0">
                   <span title="${lvl.name}" class="text-xs sm:text-sm shrink-0">${lvl.icon}</span>
