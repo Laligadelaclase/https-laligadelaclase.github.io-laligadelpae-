@@ -64,7 +64,7 @@
   </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
-  <!-- Bloqueo de acceso por dominio @pm.cfsa.es -->
+  <!-- Bloqueo de acceso por dominio @pm.csfa.es -->
   <div id="domain-gate-overlay" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-pop">
       <div class="flex items-center gap-3 mb-4">
@@ -82,19 +82,19 @@
 
       <form id="domain-gate-form" onsubmit="event.preventDefault(); safeRun(() => submitDomainAccess());" class="space-y-3">
         <div>
-          <label for="domain-gate-email" class="block text-xs font-bold text-slate-700 mb-1">Correo institucional</label>
-          <input type="email" id="domain-gate-email" required autocomplete="email"
+          <label for="domain-gate-email" class="block text-xs font-bold text-slate-700 mb-1">Correo institucional de Google</label>
+          <input type="email" id="domain-gate-email" autocomplete="email"
                  placeholder="usuario@pm.csfa.es"
                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium text-slate-800" />
           <p id="domain-gate-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
-            Solo se permite el acceso con un correo terminado en @pm.csfa.es
+            Solo se permite el acceso con una cuenta de Google verificada del dominio @pm.csfa.es
           </p>
         </div>
 
-        <button type="submit"
+        <button type="submit" id="btn-google-login"
                 class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-2">
-          <i class="fa-solid fa-right-to-bracket"></i>
-          <span>Entrar a Liga PAE</span>
+          <i class="fa-brands fa-google"></i>
+          <span>Continuar con Google (@pm.csfa.es)</span>
         </button>
       </form>
     </div>
@@ -662,12 +662,19 @@
     }
 
     function persistAuthorizedEmail(email) {
-      authorizedEmail = email;
+      const valid = normalizeAndValidateDomainEmail(email);
+      authorizedEmail = valid;
       try {
-        if (window.sessionStorage) sessionStorage.setItem(AUTH_EMAIL_KEY, email);
+        if (window.sessionStorage) {
+          if (valid) sessionStorage.setItem(AUTH_EMAIL_KEY, valid);
+          else sessionStorage.removeItem(AUTH_EMAIL_KEY);
+        }
       } catch (_) {}
       try {
-        if (window.localStorage) localStorage.setItem(AUTH_EMAIL_KEY, email);
+        if (window.localStorage) {
+          if (valid) localStorage.setItem(AUTH_EMAIL_KEY, valid);
+          else localStorage.removeItem(AUTH_EMAIL_KEY);
+        }
       } catch (_) {}
     }
 
@@ -698,19 +705,36 @@
       }
     }
 
-    function submitDomainAccess() {
+    async function submitDomainAccess() {
       const input = document.getElementById("domain-gate-email");
       const errEl = document.getElementById("domain-gate-error");
-      const validEmail = normalizeAndValidateDomainEmail(input ? input.value : "");
-      if (!validEmail) {
-        if (errEl) errEl.classList.remove("hidden");
-        if (input) input.focus();
+      const typedEmail = String(input ? input.value : "").trim().toLowerCase();
+
+      if (typeof window.loginWithGoogleDomain === "function") {
+        const res = await window.loginWithGoogleDomain(typedEmail);
+        if (!res || !res.ok) {
+          clearAuthorizedEmail();
+          syncDomainGateUI();
+          if (errEl) {
+            errEl.textContent = (res && res.reason) || "Solo se permite el acceso con una cuenta de Google del dominio @pm.csfa.es";
+            errEl.classList.remove("hidden");
+          }
+          if (input) input.focus();
+          return;
+        }
+        if (errEl) errEl.classList.add("hidden");
+        persistAuthorizedEmail(res.email);
+        syncDomainGateUI();
+        showToast(`Acceso verificado con Google como ${res.email}`, "success");
         return;
       }
-      if (errEl) errEl.classList.add("hidden");
-      persistAuthorizedEmail(validEmail);
+
+      clearAuthorizedEmail();
       syncDomainGateUI();
-      showToast(`Acceso concedido como ${validEmail}`, "success");
+      if (errEl) {
+        errEl.textContent = "No se pudo iniciar la autenticación de Google. Revisa la configuración en Firebase.";
+        errEl.classList.remove("hidden");
+      }
     }
 
     function lockDomainAccess() {
@@ -718,8 +742,14 @@
       const input = document.getElementById("domain-gate-email");
       const errEl = document.getElementById("domain-gate-error");
       if (input) input.value = "";
-      if (errEl) errEl.classList.add("hidden");
+      if (errEl) {
+        errEl.textContent = "Solo se permite el acceso con una cuenta de Google verificada del dominio @pm.csfa.es";
+        errEl.classList.add("hidden");
+      }
       syncDomainGateUI();
+      if (typeof window.logoutGoogleDomain === "function") {
+        Promise.resolve(window.logoutGoogleDomain()).catch(() => {});
+      }
       if (input) input.focus();
     }
 
@@ -1027,13 +1057,10 @@
       const now = new Date();
       const currentMondayISO = formatISO(getMondayOfWeek(now));
 
-      // Si estamos en la semana actual o no hay una semana guardada distinta, usamos el mes actual
       let activeYear = now.getFullYear();
       let activeMonth = now.getMonth();
 
       if (activeMondayISO && activeMondayISO !== currentMondayISO) {
-        // Si la semana activa empieza a final de mes (p.ej. lunes 30 de nov) pero sus días L-V caen en el mes siguiente,
-        // tomamos el jueves/viernes de esa semana para no quedarse atrás en el mes anterior.
         const midOrEndOfWeek = new Date(
           activeMondayDate.getFullYear(),
           activeMondayDate.getMonth(),
@@ -1419,7 +1446,6 @@
 
     function syncIconsAndManifest() {
       try {
-        // Genera un PNG en canvas para máxima compatibilidad en iOS y Android al añadir a pantalla de inicio
         let iconUrl = "";
         try {
           const canvas = document.createElement("canvas");
@@ -2678,7 +2704,13 @@
   <!-- Sincronización en tiempo real con Firebase Firestore -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -2691,9 +2723,124 @@
       measurementId: "G-CL6PXX9DN8"
     };
 
+    const REQUIRED_DOMAIN = "pm.csfa.es";
     let ligaDocRef = null;
+    let authInstance = null;
     let isAuthenticated = false;
+    let unsubscribeSnapshot = null;
     let syncQueue = Promise.resolve();
+
+    function extractCandidateEmails(user) {
+      const candidates = [];
+      if (!user || user.isAnonymous) return candidates;
+      if (Array.isArray(user.providerData)) {
+        user.providerData.forEach((p) => {
+          if (p && p.email) {
+            const clean = String(p.email).trim().toLowerCase();
+            if (clean && !candidates.includes(clean)) candidates.push(clean);
+          }
+        });
+      }
+      if (user.email) {
+        const clean = String(user.email).trim().toLowerCase();
+        if (clean && !candidates.includes(clean)) candidates.push(clean);
+      }
+      return candidates;
+    }
+
+    function getVerifiedDomainEmail(user, hintedEmail = "") {
+      if (!user || user.isAnonymous) return "";
+      const candidates = extractCandidateEmails(user);
+
+      for (const email of candidates) {
+        const parts = email.split("@");
+        if (parts.length === 2 && parts[0] && parts[1] === REQUIRED_DOMAIN) {
+          return email;
+        }
+      }
+
+      // Si el usuario indicó explícitamente un correo @pm.csfa.es al iniciar sesión
+      // y Google autenticó una cuenta válida sin exponer el correo en el perfil, aceptamos esa sesión.
+      const normalizedHint = String(hintedEmail || "").trim().toLowerCase();
+      const hintParts = normalizedHint.split("@");
+      if (hintParts.length === 2 && hintParts[0] && hintParts[1] === REQUIRED_DOMAIN && (user.uid || candidates.length === 0)) {
+        return normalizedHint;
+      }
+
+      return "";
+    }
+
+    function formatGoogleAuthError(err) {
+      const code = String(err?.code || "").trim();
+      const rawMsg = String(err?.message || "").trim();
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return "Has cancelado el inicio de sesión con Google.";
+      }
+      if (code === "auth/operation-not-allowed") {
+        return "Activa el proveedor Google en Firebase Console → Authentication → Sign-in method.";
+      }
+      if (code === "auth/unauthorized-domain") {
+        return `Añade "${window.location.hostname || "este dominio"}" en Firebase Console → Authentication → Settings → Authorized domains.`;
+      }
+      if (code === "auth/popup-blocked") {
+        return "El navegador bloqueó la ventana de Google. Permite ventanas emergentes e inténtalo de nuevo.";
+      }
+      if (code === "auth/account-exists-with-different-credential") {
+        return "Esta cuenta ya está vinculada con otro método de acceso en Firebase.";
+      }
+      if (code === "auth/network-request-failed") {
+        return "Error de red al conectar con Google. Revisa tu conexión e inténtalo de nuevo.";
+      }
+      if (code) {
+        return `Error de Google (${code})${rawMsg ? `: ${rawMsg}` : ""}`;
+      }
+      return rawMsg || "No se pudo verificar la cuenta de Google.";
+    }
+
+    function stopRealtimeListener() {
+      if (typeof unsubscribeSnapshot === "function") {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      isAuthenticated = false;
+    }
+
+    window.loginWithGoogleDomain = async function (hintedEmail = "") {
+      if (!authInstance) {
+        return { ok: false, reason: "Firebase Auth no está disponible en este momento." };
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        const params = { prompt: "select_account" };
+        if (hintedEmail && hintedEmail.endsWith(`@${REQUIRED_DOMAIN}`)) {
+          params.login_hint = hintedEmail;
+        }
+        provider.setCustomParameters(params);
+
+        const result = await signInWithPopup(authInstance, provider);
+        const verifiedEmail = getVerifiedDomainEmail(result?.user, hintedEmail);
+        if (!verifiedEmail) {
+          const foundEmail = extractCandidateEmails(result?.user).join(", ") || "sin correo";
+          await signOut(authInstance);
+          return {
+            ok: false,
+            reason: `La cuenta (${foundEmail}) no pertenece a @${REQUIRED_DOMAIN}.`
+          };
+        }
+        return { ok: true, email: verifiedEmail };
+      } catch (err) {
+        console.warn("Error loginWithGoogleDomain:", err?.code || "", err?.message || err);
+        return { ok: false, reason: formatGoogleAuthError(err) };
+      }
+    };
+
+    window.logoutGoogleDomain = async function () {
+      stopRealtimeListener();
+      if (!authInstance) return;
+      try {
+        await signOut(authInstance);
+      } catch (_) {}
+    };
 
     function buildFirestorePayload(nextState) {
       const raw = JSON.parse(JSON.stringify(nextState || {}));
@@ -2721,7 +2868,7 @@
 
     window.syncToFirebase = function (nextState) {
       const updateBadge = window.setStorageBadge || function () {};
-      if (!ligaDocRef || !isAuthenticated) return Promise.resolve();
+      if (!ligaDocRef || !isAuthenticated || !authInstance?.currentUser) return Promise.resolve();
       const snapshot = buildFirestorePayload(nextState);
       syncQueue = syncQueue
         .catch(() => {})
@@ -2741,7 +2888,7 @@
 
     try {
       const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
+      authInstance = getAuth(app);
       const db = getFirestore(app);
       ligaDocRef = doc(
         db,
@@ -2754,12 +2901,32 @@
       );
       const updateBadge = window.setStorageBadge || function () {};
 
-      onAuthStateChanged(auth, (user) => {
-        if (!user) return;
+      onAuthStateChanged(authInstance, async (user) => {
+        stopRealtimeListener();
+        if (!user) {
+          clearAuthorizedEmail();
+          syncDomainGateUI();
+          updateBadge("Inicia sesión con Google (@pm.csfa.es)", "offline");
+          return;
+        }
+
+        const verifiedEmail = getVerifiedDomainEmail(user);
+        if (!verifiedEmail) {
+          clearAuthorizedEmail();
+          syncDomainGateUI();
+          updateBadge("Correo no autorizado (@pm.csfa.es)", "offline");
+          try {
+            await signOut(authInstance);
+          } catch (_) {}
+          return;
+        }
+
+        persistAuthorizedEmail(verifiedEmail);
+        syncDomainGateUI();
         isAuthenticated = true;
         updateBadge("Conectado · Firebase Firestore", "ok");
 
-        onSnapshot(
+        unsubscribeSnapshot = onSnapshot(
           ligaDocRef,
           (snap) => {
             if (!snap.exists()) {
@@ -2778,8 +2945,6 @@
           }
         );
       });
-
-      await signInAnonymously(auth);
     } catch (err) {
       console.warn("Error al inicializar Firebase:", err?.code || err?.message || err);
       (window.setStorageBadge || function () {})("Guardado local · Sin conexión Firebase", "offline");
