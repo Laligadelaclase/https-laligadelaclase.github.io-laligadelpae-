@@ -2001,7 +2001,7 @@
         const curr = Number(g.monthScores[stu.id]) || 0;
         const total = prev + curr;
         return { stu, prev, curr, total };
-      }).sort((a, b) => compareRankingRows({ name: a.stu.name, pts: b.total }, { name: b.stu.name, pts: b.total }));
+      }).sort((a, b) => compareRankingRows({ name: a.stu.name, pts: a.total }, { name: b.stu.name, pts: b.total }));
 
       renderPodium("general-podium", rows.map((r) => ({ name: r.stu.name, pts: r.total })));
 
@@ -2575,6 +2575,10 @@
         : "";
       const defaultRoster = defaultGroupKey && Array.isArray(ROSTERS[defaultGroupKey]) ? ROSTERS[defaultGroupKey] : [];
 
+      const studentById = new Map();
+      const studentByName = new Map();
+      const idAliasMap = new Map();
+
       function registerStudent(stu) {
         if (!stu || typeof stu !== "object") return;
         const cleanName = String(stu.name || "").trim();
@@ -2753,7 +2757,7 @@
       if (!remote || typeof remote !== "object") return;
       const remoteRev = Number(remote.revision) || 0;
       const localRev = Number(window.state?.revision) || 0;
-      if (remote.lastUpdatedBy && remote.lastUpdatedBy === DEVICE_ID && remoteRev <= localRev) return;
+      if (remote.lastUpdatedBy && remote.lastUpdatedBy === DEVICE_ID && remoteRev < localRev) return;
       const remoteTs = typeof remote.updatedAt === "number" ? remote.updatedAt : Date.now();
       const currentTs = window.state?.updatedAt || 0;
       isApplyingRemoteState = true;
