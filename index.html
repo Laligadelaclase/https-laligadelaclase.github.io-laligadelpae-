@@ -622,7 +622,17 @@
     const STORAGE_KEY = "liga_pae_5e_6e_state_v1";
     const ROSTERS = {
       "5e": [],
-      "6e": []
+      "6e": [
+        "Momby",
+        "Khadim",
+        "Josué",
+        "Yasmin",
+        "Hancock",
+        "Alison",
+        "Valentina",
+        "Mónica",
+        "Toni"
+      ]
     };
     const EVAL_COLUMNS = [
       { key: "l", short: "Lun", dayOffset: 0 },
@@ -1272,12 +1282,17 @@
         merged.weeksByMonday = {};
       }
 
+      const rawStudentsList = Array.isArray(merged.students)
+        ? merged.students
+        : (merged.students && typeof merged.students === "object" ? Object.values(merged.students) : []);
+
       const existingById = new Map();
       const existingByName = new Map();
-      (merged.students || []).forEach((s) => {
-        if (!s || !s.id) return;
+      rawStudentsList.forEach((s) => {
+        if (!s || typeof s !== "object") return;
+        const cleanId = String(s.id || "").trim() || uid("stu");
         const cleanName = String(s.name || "").trim();
-        const item = { id: s.id, name: cleanName || s.name || "Alumno" };
+        const item = { id: cleanId, name: cleanName || "Alumno" };
         existingById.set(item.id, item);
         const key = item.name.toLowerCase();
         if (key && !existingByName.has(key)) {
@@ -1289,9 +1304,11 @@
       const finalStudents = [];
 
       // Conserva únicamente los alumnos que ya existen, sin añadir nombres nuevos
-      (merged.students || []).forEach((s) => {
-        if (!s || !s.id || keptIds.has(s.id)) return;
-        const item = existingById.get(s.id) || { id: s.id, name: String(s.name || "").trim() || "Alumno" };
+      rawStudentsList.forEach((s) => {
+        if (!s || typeof s !== "object") return;
+        const cleanId = String(s.id || "").trim() || uid("stu");
+        if (keptIds.has(cleanId)) return;
+        const item = existingById.get(cleanId) || { id: cleanId, name: String(s.name || "").trim() || "Alumno" };
         finalStudents.push(item);
         keptIds.add(item.id);
       });
@@ -1318,15 +1335,75 @@
     }
 
     function createInitialState() {
-      const defaultMonday = formatISO(getMondayOfWeek(new Date()));
+      const defaultMonday = "2026-12-07";
+      const prevMonday = "2026-11-30";
+      const group5e = createGroupState("5e", defaultMonday);
+      const group6e = createGroupState("6e", defaultMonday);
+
+      const ids6e = Object.fromEntries(group6e.students.map((s) => [s.name, s.id]));
+
+      const weekNov30Scores = {};
+      const weekNov30Extra = {};
+      const weekDec07Scores = {};
+      const weekDec07Extra = {};
+
+      group6e.students.forEach((s) => {
+        weekNov30Scores[s.id] = emptyWeekScores();
+        weekNov30Extra[s.id] = 0;
+        weekDec07Scores[s.id] = emptyWeekScores();
+        weekDec07Extra[s.id] = 0;
+      });
+
+      // Semana LUN 30/11 – MIÉ 2/12
+      weekNov30Scores[ids6e["Momby"]].x = { deb: 10, comp: 10 };
+      weekNov30Scores[ids6e["Khadim"]].x = { deb: 10, comp: -5 };
+      weekNov30Scores[ids6e["Josué"]].x = { deb: 10, comp: -10 };
+      weekNov30Scores[ids6e["Yasmin"]].x = { deb: 10, comp: -5 };
+      weekNov30Scores[ids6e["Hancock"]].x = { deb: 10, comp: 5 };
+      weekNov30Scores[ids6e["Alison"]].x = { deb: 10, comp: 5 };
+      weekNov30Scores[ids6e["Valentina"]].x = { deb: 10, comp: 5 };
+      weekNov30Scores[ids6e["Mónica"]].x = { deb: 10, comp: 10 };
+      weekNov30Scores[ids6e["Toni"]].x = { deb: 10, comp: 5 };
+
+      // Semana LUN 7/12 – MIÉ 9/12
+      weekDec07Scores[ids6e["Momby"]].x = { deb: 10, comp: 15 };
+      weekDec07Scores[ids6e["Khadim"]].x = { deb: 10, comp: 5 };
+      weekDec07Scores[ids6e["Josué"]].x = { deb: 0, comp: 0 };
+      weekDec07Scores[ids6e["Yasmin"]].x = { deb: 10, comp: 5 };
+      weekDec07Scores[ids6e["Hancock"]].x = { deb: 0, comp: 0 };
+      weekDec07Scores[ids6e["Alison"]].x = { deb: 0, comp: 0 };
+      weekDec07Scores[ids6e["Valentina"]].x = { deb: 10, comp: 15 };
+      weekDec07Scores[ids6e["Mónica"]].x = { deb: 10, comp: 15 };
+      weekDec07Scores[ids6e["Toni"]].x = { deb: 10, comp: 15 };
+
+      group6e.weeksByMonday = {
+        [prevMonday]: {
+          weekMonday: prevMonday,
+          weekLabel: `Semana L–V (${prevMonday})`,
+          weekScores: weekNov30Scores,
+          extraScores: weekNov30Extra
+        },
+        [defaultMonday]: {
+          weekMonday: defaultMonday,
+          weekLabel: `Semana L–V (${defaultMonday})`,
+          weekScores: weekDec07Scores,
+          extraScores: weekDec07Extra
+        }
+      };
+      group6e.weekMonday = defaultMonday;
+      group6e.weekLabel = `Semana L–V (${defaultMonday})`;
+      group6e.weekScores = cloneWeekScoresMap(weekDec07Scores);
+      group6e.extraScores = cloneExtraScoresMap(weekDec07Extra);
+      recalculateGroupMonthScores(group6e, defaultMonday);
+
       return {
-        updatedAt: 0,
+        updatedAt: Date.now(),
         lastUpdatedBy: DEVICE_ID,
         activeGroup: "6e",
         logoDataUrl: "",
         groups: {
-          "5e": createGroupState("5e", defaultMonday),
-          "6e": createGroupState("6e", defaultMonday)
+          "5e": group5e,
+          "6e": group6e
         }
       };
     }
@@ -1719,28 +1796,28 @@
       const tbody = document.getElementById("daily-tbody");
 
       thead.innerHTML = `
-        <tr class="bg-slate-100/95 text-slate-700 text-[11px] uppercase tracking-wider border-b border-slate-200">
-          <th class="py-2.5 px-3 font-bold sticky left-0 bg-slate-100 z-20 border-r border-slate-200 min-w-[165px]" rowspan="2">Alumno / Nivel</th>
+        <tr class="bg-slate-100/95 text-slate-700 text-[10px] sm:text-[11px] uppercase tracking-wider border-b border-slate-200">
+          <th class="py-2 px-2 sm:px-3 font-bold sticky left-0 bg-slate-100 z-20 border-r border-slate-200 min-w-[108px] sm:min-w-[165px]" rowspan="2">Alumno / Nivel</th>
           ${evalDates.map((ed) => `
-            <th class="py-1.5 px-2 font-bold text-center border-r border-slate-200 bg-emerald-50/70 text-emerald-950" colspan="2">
+            <th class="py-1 sm:py-1.5 px-1 sm:px-2 font-bold text-center border-r border-slate-200 bg-emerald-50/70 text-emerald-950" colspan="2">
               ${ed.dateLabel}
             </th>
           `).join("")}
           ${isLastWeek ? `
-            <th class="py-2 px-2 font-bold text-center border-r border-slate-200 bg-amber-50/70 text-amber-900 min-w-[116px]" rowspan="2">
+            <th class="py-1.5 sm:py-2 px-1.5 sm:px-2 font-bold text-center border-r border-slate-200 bg-amber-50/70 text-amber-900 min-w-[92px] sm:min-w-[116px]" rowspan="2">
               <div>Extra / Racha</div>
-              <div class="text-[9px] font-semibold normal-case text-amber-700">Cierre mes · −5/+5</div>
+              <div class="text-[9px] font-semibold normal-case text-amber-700 hidden sm:block">Cierre mes · −5/+5</div>
             </th>
           ` : ""}
-          <th class="py-2 px-3 font-bold text-center sticky right-0 bg-emerald-50 z-20 border-l border-emerald-200 text-emerald-950 min-w-[108px]" rowspan="2">
-            <div>Total Semana</div>
-            <div class="text-[9px] font-semibold normal-case text-emerald-700">Mes: suma sem.</div>
+          <th class="py-1.5 sm:py-2 px-1.5 sm:px-3 font-bold text-center sticky right-0 bg-emerald-50 z-20 border-l border-emerald-200 text-emerald-950 min-w-[76px] sm:min-w-[108px]" rowspan="2">
+            <div>Total Sem.</div>
+            <div class="text-[9px] font-semibold normal-case text-emerald-700 hidden sm:block">Mes: suma sem.</div>
           </th>
         </tr>
-        <tr class="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-wider border-b border-slate-200">
+        <tr class="bg-slate-50 text-slate-600 text-[9px] sm:text-[10px] uppercase tracking-wider border-b border-slate-200">
           ${evalDates.map(() => `
-            <th class="py-1 px-1.5 font-bold text-center border-r border-slate-200 bg-emerald-50/30 min-w-[104px]">Trabajo</th>
-            <th class="py-1 px-1.5 font-bold text-center border-r border-slate-200 bg-sky-50/40 min-w-[104px]">Comportamiento</th>
+            <th class="py-1 px-1 sm:px-1.5 font-bold text-center border-r border-slate-200 bg-emerald-50/30 min-w-[76px] sm:min-w-[104px]">Trab.</th>
+            <th class="py-1 px-1 sm:px-1.5 font-bold text-center border-r border-slate-200 bg-sky-50/40 min-w-[76px] sm:min-w-[104px]">Comp.</th>
           `).join("")}
         </tr>
       `;
@@ -1778,26 +1855,26 @@
               : "bg-white text-slate-700 border-slate-200 hover:bg-sky-50";
 
           return `
-            <td class="p-1.5 border-r border-slate-200 align-middle bg-emerald-50/15">
-              <div class="flex items-center justify-between gap-0.5 text-[10px]">
+            <td class="p-1 sm:p-1.5 border-r border-slate-200 align-middle bg-emerald-50/15">
+              <div class="flex items-center justify-between gap-0.5 text-[9px] sm:text-[10px]">
                 <button type="button" onclick="safeRun(() => stepDeb('${stu.id}', '${ed.key}', -5))"
                         class="habit-btn px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-rose-700 border border-slate-200 font-bold cursor-pointer">−5</button>
                 <button type="button" onclick="safeRun(() => cycleDeb('${stu.id}', '${ed.key}'))"
                         title="3 toques: 0 → +5 → −5 → 0"
-                        class="habit-btn flex-1 py-1 px-1 rounded font-bold border text-center cursor-pointer ${debCls}">
+                        class="habit-btn flex-1 py-1 px-0.5 sm:px-1 rounded font-bold border text-center cursor-pointer ${debCls}">
                   ${fmtSigned(cell.deb || 0)}
                 </button>
                 <button type="button" onclick="safeRun(() => stepDeb('${stu.id}', '${ed.key}', 5))"
                         class="habit-btn px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-emerald-800 border border-slate-200 font-bold cursor-pointer">+5</button>
               </div>
             </td>
-            <td class="p-1.5 border-r border-slate-200 align-middle bg-sky-50/15">
-              <div class="flex items-center justify-between gap-0.5 text-[10px]">
+            <td class="p-1 sm:p-1.5 border-r border-slate-200 align-middle bg-sky-50/15">
+              <div class="flex items-center justify-between gap-0.5 text-[9px] sm:text-[10px]">
                 <button type="button" onclick="safeRun(() => stepComp('${stu.id}', '${ed.key}', -5))"
                         class="habit-btn px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-rose-700 border border-slate-200 font-bold cursor-pointer">−5</button>
                 <button type="button" onclick="safeRun(() => cycleComp('${stu.id}', '${ed.key}'))"
                         title="3 toques: 0 → +5 → −5 → 0"
-                        class="habit-btn flex-1 py-1 px-1 rounded font-bold border text-center cursor-pointer ${compCls}">
+                        class="habit-btn flex-1 py-1 px-0.5 sm:px-1 rounded font-bold border text-center cursor-pointer ${compCls}">
                   ${fmtSigned(cell.comp || 0)}
                 </button>
                 <button type="button" onclick="safeRun(() => stepComp('${stu.id}', '${ed.key}', 5))"
@@ -1809,19 +1886,19 @@
 
         return `
           <tr class="hover:bg-slate-50/70">
-            <td class="py-2 px-3 sticky left-0 bg-white z-10 border-r border-slate-200">
+            <td class="py-1.5 sm:py-2 px-2 sm:px-3 sticky left-0 bg-white z-10 border-r border-slate-200">
               <div class="flex items-center justify-between gap-1">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span title="${lvl.name}" class="text-sm shrink-0">${lvl.icon}</span>
-                  <span class="font-bold text-slate-800 truncate">${escapeHtml(formatName(stu.name))}</span>
+                <div class="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                  <span title="${lvl.name}" class="text-xs sm:text-sm shrink-0">${lvl.icon}</span>
+                  <span class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(formatName(stu.name))}</span>
                 </div>
                 <div class="flex items-center gap-0.5 shrink-0">
                   <button type="button" onclick="safeRun(() => openEditModal('${stu.id}'))" title="Editar alumno y puntos"
-                          class="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-                    <i class="fa-solid fa-pen text-[10px]"></i>
+                          class="p-0.5 sm:p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <i class="fa-solid fa-pen text-[9px] sm:text-[10px]"></i>
                   </button>
                   <button type="button" onclick="safeRun(() => confirmRemoveStudent('${stu.id}'))" title="Eliminar alumno"
-                          class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
+                          class="hidden sm:inline-flex p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
                     <i class="fa-solid fa-trash text-[10px]"></i>
                   </button>
                 </div>
@@ -1831,24 +1908,29 @@
             ${dayColsHtml}
 
             ${isLastWeek ? `
-              <td class="p-1.5 border-r border-slate-200 align-middle bg-amber-50/30">
-                <div class="flex items-center justify-between gap-1 text-[10px]">
+              <td class="p-1 sm:p-1.5 border-r border-slate-200 align-middle bg-amber-50/30">
+                <div class="flex items-center justify-between gap-0.5 sm:gap-1 text-[9px] sm:text-[10px]">
                   <button type="button" onclick="safeRun(() => stepExtra('${stu.id}', -5))"
-                          class="habit-btn px-1.5 py-1 rounded bg-white hover:bg-rose-100 text-rose-700 border border-amber-200 font-bold cursor-pointer">−5</button>
+                          class="habit-btn px-1 sm:px-1.5 py-0.5 sm:py-1 rounded bg-white hover:bg-rose-100 text-rose-700 border border-amber-200 font-bold cursor-pointer">−5</button>
                   <span class="font-display font-bold text-amber-900">${fmtSigned(extraPts)}</span>
                   <button type="button" onclick="safeRun(() => stepExtra('${stu.id}', 5))"
-                          class="habit-btn px-1.5 py-1 rounded bg-white hover:bg-amber-200 text-amber-900 border border-amber-200 font-bold cursor-pointer">+5</button>
+                          class="habit-btn px-1 sm:px-1.5 py-0.5 sm:py-1 rounded bg-white hover:bg-amber-200 text-amber-900 border border-amber-200 font-bold cursor-pointer">+5</button>
                 </div>
               </td>
             ` : ""}
 
-            <td class="py-2 px-3 text-center sticky right-0 bg-emerald-50/95 z-10 border-l border-emerald-200">
-              <div class="font-display font-bold text-sm text-emerald-950">${fmtSigned(weekPts)} p</div>
-              <div class="text-[10px] font-semibold text-emerald-700">Mes: ${monthPts} p</div>
+            <td class="py-1.5 sm:py-2 px-1.5 sm:px-3 text-center sticky right-0 bg-emerald-50/95 z-10 border-l border-emerald-200">
+              <div class="font-display font-bold text-xs sm:text-sm text-emerald-950">${fmtSigned(weekPts)} p</div>
+              <div class="text-[9px] sm:text-[10px] font-semibold text-emerald-700">M: ${monthPts}p</div>
             </td>
           </tr>
         `;
       }).join("");
+    }
+
+    function compareRankingRows(a, b) {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      return String(a.name || "").localeCompare(String(b.name || ""), "es", { sensitivity: "base" });
     }
 
     function renderMonthly() {
@@ -1871,7 +1953,7 @@
           extraSum: breakdown.extraSum,
           totalMes
         };
-      }).sort((a, b) => b.totalMes - a.totalMes);
+      }).sort((a, b) => compareRankingRows({ name: a.stu.name, pts: a.totalMes }, { name: b.stu.name, pts: b.totalMes }));
 
       renderPodium("monthly-podium", rows.map((r) => ({ name: r.stu.name, pts: r.totalMes })));
 
@@ -1919,7 +2001,7 @@
         const curr = Number(g.monthScores[stu.id]) || 0;
         const total = prev + curr;
         return { stu, prev, curr, total };
-      }).sort((a, b) => b.total - a.total);
+      }).sort((a, b) => compareRankingRows({ name: a.stu.name, pts: b.total }, { name: b.stu.name, pts: b.total }));
 
       renderPodium("general-podium", rows.map((r) => ({ name: r.stu.name, pts: r.total })));
 
@@ -1952,20 +2034,25 @@
         el.innerHTML = `<div class="col-span-3 text-center text-xs text-white/70 py-4">Sin alumnos en este grupo.</div>`;
         return;
       }
-      const order = [
-        { idx: 1, medal: "🥈", label: "2.º puesto", cls: "bg-white/10 border-white/20 md:order-1" },
-        { idx: 0, medal: "🥇", label: "1.er puesto", cls: "bg-amber-400/20 border-amber-300/40 md:order-2 md:-translate-y-2" },
-        { idx: 2, medal: "🥉", label: "3.er puesto", cls: "bg-white/10 border-white/20 md:order-3" }
+      const sortedItems = [...items].sort(compareRankingRows);
+      const slots = [
+        { rankIdx: 0, medal: "🥇", label: "1.er puesto", cls: "bg-amber-400/20 border-amber-300/40 order-1 md:order-2 md:-translate-y-2" },
+        { rankIdx: 1, medal: "🥈", label: "2.º puesto", cls: "bg-white/10 border-white/20 order-2 md:order-1" },
+        { rankIdx: 2, medal: "🥉", label: "3.er puesto", cls: "bg-white/10 border-white/20 order-3 md:order-3" }
       ];
-      el.innerHTML = order.map((slot) => {
-        const item = items[slot.idx];
+      el.innerHTML = slots.map((slot) => {
+        const item = sortedItems[slot.rankIdx];
         const lvl = item ? getLevelInfo(item.pts) : null;
         return `
-          <div class="rounded-2xl border p-4 text-center backdrop-blur-xs ${slot.cls}">
-            <div class="text-2xl mb-1">${slot.medal}</div>
-            <div class="text-[11px] uppercase tracking-wider text-white/70 font-bold">${slot.label}</div>
-            <div class="font-display text-base font-bold mt-0.5 truncate">${item ? `${lvl.icon} ${escapeHtml(formatName(item.name))}` : "—"}</div>
-            <div class="text-xs font-extrabold text-amber-200 mt-1">${item ? item.pts + " p" : "0 p"}</div>
+          <div class="rounded-2xl border p-3.5 sm:p-4 text-center backdrop-blur-xs ${slot.cls}">
+            <div class="flex items-center justify-center gap-2 md:block">
+              <div class="text-xl sm:text-2xl md:mb-1">${slot.medal}</div>
+              <div class="text-left md:text-center min-w-0 flex-1">
+                <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-white/70 font-bold">${slot.label}</div>
+                <div class="font-display text-sm sm:text-base font-bold mt-0.5 truncate">${item ? `${lvl.icon} ${escapeHtml(formatName(item.name))}` : "—"}</div>
+                <div class="text-xs font-extrabold text-amber-200 mt-0.5 md:mt-1">${item ? item.pts + " p" : "0 p"}</div>
+              </div>
+            </div>
           </div>
         `;
       }).join("");
@@ -2472,31 +2559,52 @@
       const primary = preferRemote ? b : a;
       const secondary = preferRemote ? a : b;
 
-      const hasExistingStudents =
-        (Array.isArray(localGrp?.students) && localGrp.students.length > 0) ||
-        (Array.isArray(remoteGrp?.students) && remoteGrp.students.length > 0);
+      const listLocal = Array.isArray(localGrp?.students)
+        ? localGrp.students
+        : (localGrp?.students && typeof localGrp.students === "object" ? Object.values(localGrp.students) : []);
+      const listRemote = Array.isArray(remoteGrp?.students)
+        ? remoteGrp.students
+        : (remoteGrp?.students && typeof remoteGrp.students === "object" ? Object.values(remoteGrp.students) : []);
+      const listFallback = Array.isArray(fallbackGrp?.students)
+        ? fallbackGrp.students
+        : (fallbackGrp?.students && typeof fallbackGrp.students === "object" ? Object.values(fallbackGrp.students) : []);
 
-      const studentById = new Map();
-      const studentByName = new Map();
-      const idAliasMap = new Map();
+      const hasExistingStudents = listLocal.length > 0 || listRemote.length > 0 || listFallback.length > 0;
+      const defaultGroupKey = remoteGrp === undefined && localGrp === undefined
+        ? (fallbackGrp === state?.groups?.["5e"] ? "5e" : "6e")
+        : "";
+      const defaultRoster = defaultGroupKey && Array.isArray(ROSTERS[defaultGroupKey]) ? ROSTERS[defaultGroupKey] : [];
 
       function registerStudent(stu) {
-        if (!stu || !stu.id) return;
+        if (!stu || typeof stu !== "object") return;
         const cleanName = String(stu.name || "").trim();
+        const cleanId = String(stu.id || "").trim() || uid("stu");
+        if (!cleanName && !stu.id) return;
         const nameKey = cleanName.toLowerCase();
         if (nameKey && studentByName.has(nameKey)) {
           const existing = studentByName.get(nameKey);
-          idAliasMap.set(stu.id, existing.id);
+          idAliasMap.set(cleanId, existing.id);
           return;
         }
-        const item = { id: stu.id, name: cleanName || stu.name || "Alumno" };
+        const item = { id: cleanId, name: cleanName || "Alumno" };
         studentById.set(item.id, item);
         if (nameKey) studentByName.set(nameKey, item);
       }
 
       if (hasExistingStudents) {
-        (primary.students || []).forEach(registerStudent);
-        (secondary.students || []).forEach(registerStudent);
+        const primaryList = Array.isArray(primary.students)
+          ? primary.students
+          : (primary.students && typeof primary.students === "object" ? Object.values(primary.students) : []);
+        const secondaryList = Array.isArray(secondary.students)
+          ? secondary.students
+          : (secondary.students && typeof secondary.students === "object" ? Object.values(secondary.students) : []);
+        primaryList.forEach(registerStudent);
+        secondaryList.forEach(registerStudent);
+        if (studentById.size === 0 && listFallback.length > 0) {
+          listFallback.forEach(registerStudent);
+        }
+      } else if (defaultRoster.length > 0) {
+        defaultRoster.forEach((name) => registerStudent({ id: uid(defaultGroupKey), name }));
       }
       const mergedStudents = Array.from(studentById.values());
 
