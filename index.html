@@ -64,6 +64,42 @@
   </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
+  <!-- Bloqueo de acceso por dominio @pm.cfsa.es -->
+  <div id="domain-gate-overlay" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-pop">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white flex items-center justify-center shadow-xs shrink-0">
+          <div class="flex flex-col items-center justify-center leading-none">
+            <i class="fa-solid fa-shield-halved text-xs text-amber-300 mb-0.5"></i>
+            <span class="font-display text-xs font-bold">PAE</span>
+          </div>
+        </div>
+        <div>
+          <h2 class="font-display text-lg font-bold text-slate-900">Acceso restringido · Liga PAE</h2>
+          <p class="text-xs text-slate-500">Introduce tu correo del dominio <strong class="text-emerald-700">@pm.csfa.es</strong></p>
+        </div>
+      </div>
+
+      <form id="domain-gate-form" onsubmit="event.preventDefault(); safeRun(() => submitDomainAccess());" class="space-y-3">
+        <div>
+          <label for="domain-gate-email" class="block text-xs font-bold text-slate-700 mb-1">Correo institucional</label>
+          <input type="email" id="domain-gate-email" required autocomplete="email"
+                 placeholder="usuario@pm.csfa.es"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium text-slate-800" />
+          <p id="domain-gate-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
+            Solo se permite el acceso con un correo terminado en @pm.csfa.es
+          </p>
+        </div>
+
+        <button type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Entrar a Liga PAE</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
   <noscript>
     <div class="max-w-3xl mx-auto m-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold">
       Activa JavaScript en el navegador para usar Liga PAE.
@@ -137,6 +173,13 @@
                   class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-user-plus"></i>
             <span>Añadir alumnos</span>
+          </button>
+
+          <button type="button" onclick="safeRun(() => lockDomainAccess())" id="btn-lock-session"
+                  title="Cambiar correo o bloquear acceso"
+                  class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-lock text-[11px]"></i>
+            <span id="authorized-user-label" class="max-w-[130px] truncate">Bloquear</span>
           </button>
 
           <button type="button" onclick="safeRun(() => toggleSound())" id="btn-sound" title="Activar o silenciar sonidos"
@@ -517,19 +560,17 @@
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre</label>
           <input type="text" id="edit-student-name"
                  onkeypress="if(event.key === 'Enter') safeRun(() => saveEditStudent())"
-                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-semibold text-slate-800" />
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs sm:text-sm font-medium" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Puntos Mes</label>
-            <input type="number" id="edit-student-month" step="1" placeholder="Sin cambios"
-                   class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-bold text-slate-800" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Meses Anteriores</label>
-            <input type="number" id="edit-student-past" step="1" placeholder="Sin cambios"
-                   class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-bold text-slate-800" />
-          </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Puntos Mes (opcional, ajusta Extra/Racha)</label>
+          <input type="number" id="edit-student-month" placeholder="Sin cambio"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs sm:text-sm font-medium" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Puntos Meses Anteriores (opcional)</label>
+          <input type="number" id="edit-student-past" placeholder="Sin cambio"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs sm:text-sm font-medium" />
         </div>
       </div>
       <div class="flex justify-end gap-2">
@@ -537,76 +578,150 @@
           Cancelar
         </button>
         <button type="button" onclick="safeRun(() => saveEditStudent())" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
-          Guardar
+          Guardar cambios
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Calendario Semanal (L–V) -->
+  <!-- Modal Calendario Semanal L–V -->
   <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">
-            <i class="fa-solid fa-calendar-days"></i>
-          </div>
-          <div>
-            <h3 class="font-display text-base font-bold text-slate-900">Calendario semanal (L–V)</h3>
-            <p class="text-[11px] text-slate-500">Elige el mes y la semana con sus fechas reales</p>
-          </div>
+        <div>
+          <h3 class="font-display text-base font-bold text-slate-900">Calendario de semanas (L–V)</h3>
+          <p class="text-[11px] text-slate-500">Elige una semana; cada semana conserva su puntuación y suma en el mes</p>
         </div>
         <button type="button" onclick="safeRun(() => closeCalendarModal())" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 mb-3">
-        <button type="button" onclick="safeRun(() => shiftCalendarMonth(-1))"
-                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+      <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 mb-3">
+        <button type="button" onclick="safeRun(() => shiftCalendarMonth(-1))" class="px-2 py-1 rounded-lg hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
           <i class="fa-solid fa-chevron-left"></i>
         </button>
-        <div id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">
-          Diciembre 2026
-        </div>
-        <button type="button" onclick="safeRun(() => shiftCalendarMonth(1))"
-                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+        <span id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">Mes Año</span>
+        <button type="button" onclick="safeRun(() => shiftCalendarMonth(1))" class="px-2 py-1 rounded-lg hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
           <i class="fa-solid fa-chevron-right"></i>
         </button>
       </div>
 
-      <div id="calendar-weeks-list" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
+      <div id="calendar-weeks-list" class="space-y-1.5 max-h-64 overflow-y-auto mb-4"></div>
 
-      <div class="flex justify-end mt-4">
-        <button type="button" onclick="safeRun(() => closeCalendarModal())" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+      <div class="flex justify-end">
+        <button type="button" onclick="safeRun(() => closeCalendarModal())" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
           Cerrar
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Lógica de estado, puntuaciones, rankings y exportación -->
+  <!-- Datos de grupos y columnas de evaluación -->
   <script>
-    (function cleanTrailingQuestionMark() {
-      try {
-        if (window.location.href.endsWith("?")) {
-          const clean = window.location.href.replace(/\?+$/, "");
-          window.history.replaceState({}, document.title, clean);
-        }
-      } catch (_) {}
-    })();
-
-    const STORAGE_KEY = "liga_pae_5e_6e_clean_v7";
-
+    const STORAGE_KEY = "liga_pae_5e_6e_state_v1";
     const ROSTERS = {
-      "5e": ["Aylen", "Lucia", "Evelyn", "Carmen", "Dalia", "Rosa", "Valeryn Sofia", "Jhamilet", "Ariana", "Manroop", "Abhiraj", "Abraham"],
-      "6e": ["Momby", "Khadim", "Josué", "Yasmin", "Hancock", "Alison", "Valentina", "Mónica", "Toni"]
+      "5e": [],
+      "6e": []
     };
-
     const EVAL_COLUMNS = [
       { key: "l", short: "Lun", dayOffset: 0 },
       { key: "x", short: "Mié", dayOffset: 2 }
     ];
+  </script>
+
+  <!-- Lógica principal de la aplicación -->
+  <script>
+    const ALLOWED_EMAIL_DOMAIN = "pm.csfa.es";
+    const AUTH_EMAIL_KEY = "liga_pae_auth_email_pm_csfa_es";
+    let authorizedEmail = "";
+
+    function normalizeAndValidateDomainEmail(rawEmail) {
+      const cleaned = String(rawEmail || "").trim().toLowerCase();
+      const parts = cleaned.split("@");
+      if (parts.length !== 2 || !parts[0] || parts[1] !== ALLOWED_EMAIL_DOMAIN) {
+        return "";
+      }
+      return cleaned;
+    }
+
+    function readAuthorizedEmail() {
+      try {
+        if (window.sessionStorage) {
+          const fromSession = normalizeAndValidateDomainEmail(sessionStorage.getItem(AUTH_EMAIL_KEY));
+          if (fromSession) return fromSession;
+        }
+      } catch (_) {}
+      try {
+        if (window.localStorage) {
+          const fromLocal = normalizeAndValidateDomainEmail(localStorage.getItem(AUTH_EMAIL_KEY));
+          if (fromLocal) return fromLocal;
+        }
+      } catch (_) {}
+      return "";
+    }
+
+    function persistAuthorizedEmail(email) {
+      authorizedEmail = email;
+      try {
+        if (window.sessionStorage) sessionStorage.setItem(AUTH_EMAIL_KEY, email);
+      } catch (_) {}
+      try {
+        if (window.localStorage) localStorage.setItem(AUTH_EMAIL_KEY, email);
+      } catch (_) {}
+    }
+
+    function clearAuthorizedEmail() {
+      authorizedEmail = "";
+      try {
+        if (window.sessionStorage) sessionStorage.removeItem(AUTH_EMAIL_KEY);
+      } catch (_) {}
+      try {
+        if (window.localStorage) localStorage.removeItem(AUTH_EMAIL_KEY);
+      } catch (_) {}
+    }
+
+    function syncDomainGateUI() {
+      if (!authorizedEmail) {
+        authorizedEmail = readAuthorizedEmail();
+      }
+      const overlay = document.getElementById("domain-gate-overlay");
+      const userLabel = document.getElementById("authorized-user-label");
+      const isAllowed = Boolean(normalizeAndValidateDomainEmail(authorizedEmail));
+
+      if (overlay) {
+        overlay.classList.toggle("hidden", isAllowed);
+        overlay.classList.toggle("flex", !isAllowed);
+      }
+      if (userLabel) {
+        userLabel.textContent = isAllowed ? authorizedEmail : "Bloquear";
+      }
+    }
+
+    function submitDomainAccess() {
+      const input = document.getElementById("domain-gate-email");
+      const errEl = document.getElementById("domain-gate-error");
+      const validEmail = normalizeAndValidateDomainEmail(input ? input.value : "");
+      if (!validEmail) {
+        if (errEl) errEl.classList.remove("hidden");
+        if (input) input.focus();
+        return;
+      }
+      if (errEl) errEl.classList.add("hidden");
+      persistAuthorizedEmail(validEmail);
+      syncDomainGateUI();
+      showToast(`Acceso concedido como ${validEmail}`, "success");
+    }
+
+    function lockDomainAccess() {
+      clearAuthorizedEmail();
+      const input = document.getElementById("domain-gate-email");
+      const errEl = document.getElementById("domain-gate-error");
+      if (input) input.value = "";
+      if (errEl) errEl.classList.add("hidden");
+      syncDomainGateUI();
+      if (input) input.focus();
+    }
 
     let soundEnabled = true;
     let privacyMode = false;
@@ -814,22 +929,29 @@
       const monDate = parseWeekMondayDate(mondayISO);
       if (!monDate) return false;
 
-      // Evaluamos el mes principal de la semana (jueves de esa semana L-V)
-      const refDay = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + 3);
-      const targetYear = refDay.getFullYear();
-      const targetMonth = refDay.getMonth();
-      const lastDayOfMonth = new Date(targetYear, targetMonth + 1, 0);
+      // Comprobamos cada mes que tenga algún día en esta semana (L-V)
+      for (let offset = 0; offset <= 4; offset++) {
+        const dt = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + offset);
+        const targetYear = dt.getFullYear();
+        const targetMonth = dt.getMonth();
+        const lastDayOfMonth = new Date(targetYear, targetMonth + 1, 0);
 
-      // Buscamos el lunes de la última semana que pertenece a ese mes
-      let lastWeekMonday = null;
-      for (let day = 1; day <= lastDayOfMonth.getDate(); day++) {
-        const candidateMon = getMondayOfWeek(new Date(targetYear, targetMonth, day));
-        const candidateRef = new Date(candidateMon.getFullYear(), candidateMon.getMonth(), candidateMon.getDate() + 3);
-        if (candidateRef.getFullYear() === targetYear && candidateRef.getMonth() === targetMonth) {
-          lastWeekMonday = formatISO(candidateMon);
+        let lastWeekMonday = null;
+        for (let day = 1; day <= lastDayOfMonth.getDate(); day++) {
+          const candidateMon = getMondayOfWeek(new Date(targetYear, targetMonth, day));
+          const hasDayInMonth = [0, 1, 2, 3, 4].some((dOff) => {
+            const cDt = new Date(candidateMon.getFullYear(), candidateMon.getMonth(), candidateMon.getDate() + dOff);
+            return cDt.getFullYear() === targetYear && cDt.getMonth() === targetMonth;
+          });
+          if (hasDayInMonth) {
+            lastWeekMonday = formatISO(candidateMon);
+          }
+        }
+        if (lastWeekMonday === formatISO(monDate)) {
+          return true;
         }
       }
-      return lastWeekMonday === formatISO(monDate);
+      return false;
     }
 
     function computeWeekPointsForStudent(weekRec, stuId) {
@@ -844,13 +966,13 @@
       return lDeb + lComp + xDeb + xComp + extra;
     }
 
-    function computeMonthPointsForStudent(group, stuId, referenceMondayISO = null) {
+    function computeMonthPointsForStudent(group, stuId, referenceMondayISO = null, targetYearOverride = null, targetMonthOverride = null) {
       const refISO = referenceMondayISO || group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
       const baseRef = parseWeekMondayDate(refISO) || getMondayOfWeek(new Date());
-      const refYear = baseRef.getFullYear();
-      const refMonth = baseRef.getMonth();
+      const refYear = typeof targetYearOverride === "number" ? targetYearOverride : baseRef.getFullYear();
+      const refMonth = typeof targetMonthOverride === "number" ? targetMonthOverride : baseRef.getMonth();
 
-      const weekKeys = getMonthWeekKeysForGroup(group, refISO);
+      const weekKeys = getMonthWeekKeysForGroup(group, refISO, refYear, refMonth);
       let debSum = 0;
       let compSum = 0;
       let extraSum = 0;
@@ -871,10 +993,13 @@
           }
         });
 
-        // Extra / Racha solo cuenta en la última semana del mes calendario
-        if (isLastWeekOfCalendarMonth(wkKey)) {
-          const wkRefDay = monDate ? new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + 3) : null;
-          if (wkRefDay && wkRefDay.getFullYear() === refYear && wkRefDay.getMonth() === refMonth) {
+        // Extra / Racha solo cuenta en la última semana del mes calendario si pertenece al mes consultado
+        if (isLastWeekOfCalendarMonth(wkKey) && monDate) {
+          const hasDayInRefMonth = [0, 1, 2, 3, 4].some((dOff) => {
+            const dCheck = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + dOff);
+            return dCheck.getFullYear() === refYear && dCheck.getMonth() === refMonth;
+          });
+          if (hasDayInRefMonth) {
             extraSum += Number(snap.extraScores?.[stuId]) || 0;
           }
         }
@@ -1006,12 +1131,12 @@
     }
 
     // Devuelve las semanas que contienen al menos un día evaluado dentro del mes calendario (1 al 30/31)
-    function getMonthWeekKeysForGroup(group, referenceMondayISO = null) {
+    function getMonthWeekKeysForGroup(group, referenceMondayISO = null, targetYearOverride = null, targetMonthOverride = null) {
       const refISO = referenceMondayISO || group?.weekMonday || formatISO(getMondayOfWeek(new Date()));
       const baseRef = parseWeekMondayDate(refISO) || getMondayOfWeek(new Date());
 
-      const refYear = baseRef.getFullYear();
-      const refMonth = baseRef.getMonth();
+      const refYear = typeof targetYearOverride === "number" ? targetYearOverride : baseRef.getFullYear();
+      const refMonth = typeof targetMonthOverride === "number" ? targetMonthOverride : baseRef.getMonth();
 
       const weeksObj = group?.weeksByMonday && typeof group.weeksByMonday === "object"
         ? group.weeksByMonday
@@ -1026,8 +1151,15 @@
         });
       });
 
-      if (refISO && !matched.includes(refISO)) {
-        matched.push(refISO);
+      const refMonDate = parseWeekMondayDate(refISO);
+      if (refISO && refMonDate) {
+        const refHasDayInTargetMonth = EVAL_COLUMNS.some((col) => {
+          const dCheck = new Date(refMonDate.getFullYear(), refMonDate.getMonth(), refMonDate.getDate() + col.dayOffset);
+          return dCheck.getFullYear() === refYear && dCheck.getMonth() === refMonth;
+        });
+        if (refHasDayInTargetMonth && !matched.includes(refISO)) {
+          matched.push(refISO);
+        }
       }
 
       return Array.from(new Set(matched)).sort();
@@ -1065,7 +1197,7 @@
     }
 
     function createGroupState(groupKey, mondayISO) {
-      const roster = ROSTERS[groupKey] || [];
+      const roster = Array.isArray(ROSTERS[groupKey]) ? ROSTERS[groupKey] : [];
       const students = roster.map((name) => ({ id: uid(groupKey), name }));
       const weekScores = {};
       const extraScores = {};
@@ -1113,64 +1245,31 @@
         merged.weeksByMonday = {};
       }
 
-      if (baseGroup && Array.isArray(baseGroup.students) && baseGroup.students.length > 0) {
-        const rosterNames = new Set(
-          baseGroup.students.map((s) => String(s.name || "").trim().toLowerCase())
-        );
-        const existingByName = new Map();
-        (merged.students || []).forEach((s) => {
-          const cleanName = String(s.name || "").trim();
-          const key = cleanName.toLowerCase();
-          if (key && !existingByName.has(key)) {
-            existingByName.set(key, { id: s.id, name: cleanName });
-          }
-        });
-        const keptIds = new Set();
-        const finalStudents = [];
-        baseGroup.students.forEach((baseStu) => {
-          const key = String(baseStu.name || "").trim().toLowerCase();
-          if (existingByName.has(key)) {
-            const matched = existingByName.get(key);
-            finalStudents.push(matched);
-            keptIds.add(matched.id);
-          } else {
-            finalStudents.push({ id: baseStu.id, name: baseStu.name });
-            keptIds.add(baseStu.id);
-          }
-        });
-        // Conserva también alumnos añadidos por el usuario si existen
-        (merged.students || []).forEach((s) => {
-          const cleanName = String(s.name || "").trim();
-          const key = cleanName.toLowerCase();
-          if (key && !rosterNames.has(key) && !keptIds.has(s.id)) {
-            finalStudents.push({ id: s.id, name: cleanName });
-            keptIds.add(s.id);
-          }
-        });
-        merged.students = finalStudents;
+      const existingById = new Map();
+      const existingByName = new Map();
+      (merged.students || []).forEach((s) => {
+        if (!s || !s.id) return;
+        const cleanName = String(s.name || "").trim();
+        const item = { id: s.id, name: cleanName || s.name || "Alumno" };
+        existingById.set(item.id, item);
+        const key = item.name.toLowerCase();
+        if (key && !existingByName.has(key)) {
+          existingByName.set(key, item);
+        }
+      });
 
-        const cleanScoreMap = (mapObj) => {
-          const out = {};
-          if (!mapObj || typeof mapObj !== "object") return out;
-          Object.entries(mapObj).forEach(([k, v]) => {
-            if (keptIds.has(k)) out[k] = v;
-          });
-          return out;
-        };
+      const keptIds = new Set();
+      const finalStudents = [];
 
-        merged.weekScores = cleanScoreMap(merged.weekScores);
-        merged.extraScores = cleanScoreMap(merged.extraScores);
-        merged.monthScores = cleanScoreMap(merged.monthScores);
-        merged.monthAdjustments = cleanScoreMap(merged.monthAdjustments);
-        merged.pastMonthsScores = cleanScoreMap(merged.pastMonthsScores);
-        Object.keys(merged.weeksByMonday).forEach((wkKey) => {
-          const wk = merged.weeksByMonday[wkKey];
-          if (wk && typeof wk === "object") {
-            wk.weekScores = cleanScoreMap(wk.weekScores);
-            wk.extraScores = cleanScoreMap(wk.extraScores);
-          }
-        });
-      }
+      // Conserva únicamente los alumnos que ya existen, sin añadir nombres nuevos
+      (merged.students || []).forEach((s) => {
+        if (!s || !s.id || keptIds.has(s.id)) return;
+        const item = existingById.get(s.id) || { id: s.id, name: String(s.name || "").trim() || "Alumno" };
+        finalStudents.push(item);
+        keptIds.add(item.id);
+      });
+
+      merged.students = finalStudents;
 
       if (!merged.weeksByMonday[mondayISO]) {
         merged.weeksByMonday[mondayISO] = {
@@ -1737,7 +1836,7 @@
 
       const rows = g.students.map((stu) => {
         ensureStudent(stu.id);
-        const breakdown = computeMonthPointsForStudent(g, stu.id, viewRef.referenceMondayISO);
+        const breakdown = computeMonthPointsForStudent(g, stu.id, viewRef.referenceMondayISO, viewRef.year, viewRef.month);
         const totalMes = breakdown.total;
         return {
           stu,
@@ -1865,6 +1964,7 @@
     }
 
     function renderAll() {
+      syncDomainGateUI();
       renderHeaderAndLogo();
       if (activeTab === "daily") renderDaily();
       else if (activeTab === "monthly") renderMonthly();
@@ -2094,10 +2194,27 @@
           if (g.weeksByMonday && typeof g.weeksByMonday === "object") {
             const [ry, rm] = String(g.weekMonday).split("-").map(Number);
             Object.keys(g.weeksByMonday).forEach((wkKey) => {
-              const [wy, wm] = String(wkKey).split("-").map(Number);
-              if (wy === ry && wm === rm) {
-                g.weeksByMonday[wkKey].weekScores = {};
-                g.weeksByMonday[wkKey].extraScores = {};
+              const monDt = parseWeekMondayDate(wkKey);
+              if (!monDt) return;
+              const touchesClosedMonth = EVAL_COLUMNS.some((col) => {
+                const dEval = new Date(monDt.getFullYear(), monDt.getMonth(), monDt.getDate() + col.dayOffset);
+                return dEval.getFullYear() === ry && (dEval.getMonth() + 1) === rm;
+              });
+              if (touchesClosedMonth) {
+                const wkObj = g.weeksByMonday[wkKey];
+                if (wkObj && wkObj.weekScores) {
+                  Object.keys(wkObj.weekScores).forEach((sId) => {
+                    EVAL_COLUMNS.forEach((col) => {
+                      const dEval = new Date(monDt.getFullYear(), monDt.getMonth(), monDt.getDate() + col.dayOffset);
+                      if (dEval.getFullYear() === ry && (dEval.getMonth() + 1) === rm && wkObj.weekScores[sId]?.[col.key]) {
+                        wkObj.weekScores[sId][col.key] = { deb: 0, comp: 0 };
+                      }
+                    });
+                  });
+                }
+                if (wkObj && wkObj.extraScores && isLastWeekOfCalendarMonth(wkKey)) {
+                  wkObj.extraScores = {};
+                }
               }
             });
           }
@@ -2203,14 +2320,21 @@
         const iso = formatISO(mon);
         const fri = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 4);
         const active = g.weekMonday === iso;
+        const evalInMonth = EVAL_COLUMNS
+          .map((col) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + col.dayOffset))
+          .filter((dt) => dt.getFullYear() === calYear && dt.getMonth() === calMonth)
+          .map((dt) => `${dt.getDate()}/${dt.getMonth() + 1}`);
+        const monthHint = evalInMonth.length
+          ? `Cuenta en este mes: ${evalInMonth.join(" y ")}`
+          : "Sin días evaluados en este mes";
         return `
-          <button type="button" onclick="safeRun(() => selectWeek('${iso}', ${idx + 1}))"
+          <button type="button" onclick="safeRun(() => selectWeek('${iso}', ${idx + 1}, ${calYear}, ${calMonth}))"
                   class="w-full p-3 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
                     active ? "bg-emerald-50 border-emerald-400 text-emerald-950" : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                   }">
             <div>
               <div class="font-bold text-xs">Semana ${idx + 1} (L–V)</div>
-              <div class="text-[11px] text-slate-500">Lun ${formatShortDay(mon)} – Vie ${formatShortDay(fri)}</div>
+              <div class="text-[11px] text-slate-500">Lun ${formatShortDay(mon)} – Vie ${formatShortDay(fri)} · <span class="font-semibold text-slate-600">${monthHint}</span></div>
             </div>
             <span class="text-[11px] font-bold ${active ? "text-emerald-700" : "text-slate-400"}">
               ${active ? "Seleccionada" : "Elegir"}
@@ -2220,7 +2344,7 @@
       }).join("");
     }
 
-    function selectWeek(iso, weekNum) {
+    function selectWeek(iso, weekNum, selectedYear = null, selectedMonth = null) {
       const g = getGroup();
       const currentRec = ensureWeekRecord(g, g.weekMonday, g.weekLabel);
       currentRec.weekMonday = g.weekMonday;
@@ -2235,6 +2359,13 @@
       g.weekLabel = targetRec.weekLabel || defaultLabel;
       g.weekScores = targetRec.weekScores;
       g.extraScores = targetRec.extraScores;
+      if (typeof selectedYear === "number" && typeof selectedMonth === "number") {
+        monthlyViewYear = selectedYear;
+        monthlyViewMonth = selectedMonth;
+      } else {
+        monthlyViewYear = null;
+        monthlyViewMonth = null;
+      }
       g.students.forEach((stu) => ensureStudent(stu.id));
       recalculateGroupMonthScores(g, g.weekMonday);
 
@@ -2315,6 +2446,10 @@
       const primary = preferRemote ? b : a;
       const secondary = preferRemote ? a : b;
 
+      const hasExistingStudents =
+        (Array.isArray(localGrp?.students) && localGrp.students.length > 0) ||
+        (Array.isArray(remoteGrp?.students) && remoteGrp.students.length > 0);
+
       const studentById = new Map();
       const studentByName = new Map();
       const idAliasMap = new Map();
@@ -2333,15 +2468,11 @@
         if (nameKey) studentByName.set(nameKey, item);
       }
 
-      (primary.students || []).forEach(registerStudent);
-      (secondary.students || []).forEach(registerStudent);
-      const allowedNames = new Set(
-        (fallbackGrp.students || []).map((s) => String(s.name || "").trim().toLowerCase())
-      );
-      const mergedStudents = Array.from(studentById.values()).filter((stu) => {
-        if (allowedNames.size === 0) return true;
-        return allowedNames.has(String(stu.name || "").trim().toLowerCase());
-      });
+      if (hasExistingStudents) {
+        (primary.students || []).forEach(registerStudent);
+        (secondary.students || []).forEach(registerStudent);
+      }
+      const mergedStudents = Array.from(studentById.values());
 
       function remapScoreMap(mapObj, isDailyMap) {
         const out = {};
@@ -2414,7 +2545,20 @@
         allStuIds.forEach((stuId) => {
           const tA = tsA[stuId] || (wkA.updatedAt || 0);
           const tB = tsB[stuId] || (wkB.updatedAt || 0);
-          const bWinsStudent = tB >= tA || (wkB.updatedBy && wkB.updatedBy !== DEVICE_ID && (wkB.updatedAt || 0) >= (wkA.updatedAt || 0));
+          const hasA = Boolean(mapA[stuId]) || extraA[stuId] !== undefined;
+          const hasB = Boolean(mapB[stuId]) || extraB[stuId] !== undefined;
+
+          let bWinsStudent = false;
+          if (hasB && !hasA) {
+            bWinsStudent = true;
+          } else if (hasA && !hasB) {
+            bWinsStudent = false;
+          } else if (tA !== tB) {
+            bWinsStudent = tB > tA;
+          } else {
+            bWinsStudent = preferRemote;
+          }
+
           const chosenDay = bWinsStudent ? (mapB[stuId] || mapA[stuId]) : (mapA[stuId] || mapB[stuId]);
           const chosenExtra = bWinsStudent
             ? (extraB[stuId] !== undefined ? extraB[stuId] : extraA[stuId])
@@ -2519,9 +2663,15 @@
     };
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", () => safeRun(() => renderAll()), { once: true });
+      document.addEventListener("DOMContentLoaded", () => safeRun(() => {
+        syncDomainGateUI();
+        renderAll();
+      }), { once: true });
     } else {
-      safeRun(() => renderAll());
+      safeRun(() => {
+        syncDomainGateUI();
+        renderAll();
+      });
     }
   </script>
 
